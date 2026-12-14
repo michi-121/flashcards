@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Flashcards",
-  "version": "1.8.2",
-  "identifier": "com.gaggi32.flashcards",
+  "version": "2.0.0",
+  "identifier": "com.michi-121.flashcards",
   "build": {
     "beforeDevCommand": "npm run dev",
     "devUrl": "http://localhost:1430",
@@ -45,7 +45,7 @@
     "targets": ["nsis", "dmg", "app"],
     "category": "Education",
     "shortDescription": "Flashcards with a hotkey study overlay",
-    "publisher": "gaggi32",
+    "publisher": "michi-121",
     "copyright": "© 2026 michi-121",
     "icon": [
       "icons/32x32.png",
@@ -56,8 +56,7 @@
     ],
     "windows": {
       "nsis": {
-        "installMode": "currentUser",
-        "installerHooks": "nsis-hooks.nsh"
+        "installMode": "currentUser"
       }
     },
     "macOS": {
@@ -70,7 +69,7 @@
     "updater": {
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDNCOEQ5MDg1NzY5MDYyMUYKUldRZllwQjJoWkNOTzdvNXpHVFpCQ0laUjVlUVd6dkRjeVRLb1VybnpjSFYzbGpmWXpCUG9GUmoK",
       "endpoints": [
-        "https://github.com/michi-121/flashcards/releases/latest/download/latest.json"
+        "https://github.com/michi-121/flashcards/releases/latest/download/update.json"
       ],
       "windows": {
         "installMode": "passive"

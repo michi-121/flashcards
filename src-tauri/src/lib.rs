@@ -37,10 +37,6 @@ const RECENT_RELEASES: &str = "https://api.github.com/repos/michi-121/flashcards
 /// Hosts a link in the UI may open in the default browser. Everything else is
 /// refused, and the webviews themselves never navigate away from the app.
 const LINK_HOSTS: &[&str] = &["openrouter.ai", "github.com"];
-/// This app's identifier, and the one versions up to 0.1.6 had (their data
-/// folders are named after it).
-const IDENTIFIER: &str = "com.gaggi32.flashcards";
-const OLD_IDENTIFIER: &str = "ch.404canvas.flashcards";
 const MAX_IMPORT_BYTES: u64 = 50 * 1024 * 1024;
 
 struct AppState {
@@ -679,55 +675,6 @@ fn open_data_folder(app: AppHandle, window: WebviewWindow) -> Result<(), String>
         .map_err(|e| e.to_string())
 }
 
-// ---- the old data folders --------------------------------------------------
-
-/// The folder name an earlier version used for `identifier`, or None if this
-/// build has nothing to take over. A debug build only ever takes over a dev
-/// folder (com.gaggi32.flashcards.dev from ch.404canvas.flashcards.dev), never
-/// the installed app's real one.
-fn old_folder_name(identifier: &str) -> Option<String> {
-    let suffix = identifier.strip_prefix(IDENTIFIER)?;
-    if cfg!(debug_assertions) && suffix.is_empty() {
-        return None;
-    }
-    Some(format!("{OLD_IDENTIFIER}{suffix}"))
-}
-
-/// Move `old` to `new` unless `new` already holds something. The two sit side
-/// by side, so this is a rename, not a copy.
-fn take_over(old: &std::path::Path, new: &std::path::Path) -> std::io::Result<bool> {
-    if !old.is_dir() {
-        return Ok(false);
-    }
-    if new.exists() {
-        if std::fs::read_dir(new)?.next().is_some() {
-            return Ok(false);
-        }
-        std::fs::remove_dir(new)?;
-    }
-    std::fs::rename(old, new)?;
-    Ok(true)
-}
-
-/// Versions up to 0.1.6 kept the database, settings and backups, and the
-/// webview's storage (sessions in progress), in folders named after the old
-/// identifier. Runs before anything opens them.
-fn adopt_old_folders(app: &AppHandle) {
-    let identifier = app.config().identifier.clone();
-    let Some(old) = old_folder_name(&identifier) else { return };
-    let path = app.path();
-    #[allow(unused_mut)]
-    let mut dirs = vec![path.app_data_dir(), path.app_local_data_dir()];
-    #[cfg(target_os = "macos")]
-    dirs.push(path.home_dir().map(|h| h.join("Library/WebKit").join(&identifier)));
-    for new in dirs.into_iter().flatten() {
-        let Some(parent) = new.parent() else { continue };
-        if let Err(e) = take_over(&parent.join(&old), &new) {
-            eprintln!("could not move {old} to {}: {e}", new.display());
-        }
-    }
-}
-
 // ---- commands: settings & system -------------------------------------------------
 
 #[tauri::command]
@@ -1285,8 +1232,10 @@ pub fn run() {
         .setup(|app| {
             let handle = app.handle().clone();
 
-            adopt_old_folders(&handle);
             let data_dir = app.path().app_data_dir()?;
+            // Version 1.9.0 copied the data here and puts this in it. Once it is
+            // gone, the data is this version's, and no copy replaces it.
+            let _ = std::fs::remove_file(data_dir.join("waiting-for-new-version"));
             let conn = db::open(&db::path_in(&data_dir)).map_err(|e| format!("database: {e}"))?;
             app.manage(db::Db(Arc::new(Mutex::new(conn))));
 
@@ -1438,33 +1387,6 @@ mod tests {
         let (z, _, h) = overlay_layout(1280.0, 752.0, 1.0, 4000.0);
         assert_eq!(z, OVERLAY_MIN_ZOOM);
         assert_eq!(h, 752.0);
-    }
-
-    #[test]
-    fn old_folders_map_to_the_new_ones() {
-        assert_eq!(old_folder_name("com.gaggi32.flashcards.dev").as_deref(), Some("ch.404canvas.flashcards.dev"));
-        assert_eq!(old_folder_name("something.else"), None);
-        // Tests are debug builds: the real folder is left alone.
-        assert_eq!(old_folder_name("com.gaggi32.flashcards"), None);
-    }
-
-    #[test]
-    fn take_over_moves_once_and_never_overwrites() {
-        let root = std::env::temp_dir().join(format!("fc-takeover-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&root);
-        let (old, new) = (root.join("old"), root.join("new"));
-        std::fs::create_dir_all(&old).unwrap();
-        std::fs::write(old.join("flashcards.db"), b"cards").unwrap();
-        std::fs::create_dir_all(&new).unwrap(); // an empty folder may be replaced
-        assert!(take_over(&old, &new).unwrap());
-        assert_eq!(std::fs::read(new.join("flashcards.db")).unwrap(), b"cards");
-        assert!(!old.exists());
-        assert!(!take_over(&old, &new).unwrap());
-        std::fs::create_dir_all(&old).unwrap();
-        std::fs::write(old.join("flashcards.db"), b"stale").unwrap();
-        assert!(!take_over(&old, &new).unwrap());
-        assert_eq!(std::fs::read(new.join("flashcards.db")).unwrap(), b"cards");
-        std::fs::remove_dir_all(&root).unwrap();
     }
 
     #[test]
