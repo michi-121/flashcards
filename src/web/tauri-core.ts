@@ -54,7 +54,7 @@ const COMMANDS: Record<string, (args: Args) => Promise<unknown>> = {
     notes: null,
     missed: [],
   }),
-  start_move: notHere('Installing updates'),
+  install_update: notHere('Installing updates'),
   open_download_page: async () => openTab(DESKTOP_PAGE),
   open_link: async (a) => openTab(String(a.url)),
   open_data_folder: notHere('The data folder'),

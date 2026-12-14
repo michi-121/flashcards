@@ -3,7 +3,6 @@
 
 mod ai;
 mod db;
-mod moving;
 mod settings;
 
 use std::path::PathBuf;
@@ -38,10 +37,6 @@ const RECENT_RELEASES: &str = "https://api.github.com/repos/michi-121/flashcards
 /// Hosts a link in the UI may open in the default browser. Everything else is
 /// refused, and the webviews themselves never navigate away from the app.
 const LINK_HOSTS: &[&str] = &["openrouter.ai", "github.com"];
-/// This app's identifier, and the one versions up to 0.1.6 had (their data
-/// folders are named after it).
-const IDENTIFIER: &str = "com.gaggi32.flashcards";
-const OLD_IDENTIFIER: &str = "ch.404canvas.flashcards";
 const MAX_IMPORT_BYTES: u64 = 50 * 1024 * 1024;
 
 struct AppState {
@@ -680,55 +675,6 @@ fn open_data_folder(app: AppHandle, window: WebviewWindow) -> Result<(), String>
         .map_err(|e| e.to_string())
 }
 
-// ---- the old data folders --------------------------------------------------
-
-/// The folder name an earlier version used for `identifier`, or None if this
-/// build has nothing to take over. A debug build only ever takes over a dev
-/// folder (com.gaggi32.flashcards.dev from ch.404canvas.flashcards.dev), never
-/// the installed app's real one.
-fn old_folder_name(identifier: &str) -> Option<String> {
-    let suffix = identifier.strip_prefix(IDENTIFIER)?;
-    if cfg!(debug_assertions) && suffix.is_empty() {
-        return None;
-    }
-    Some(format!("{OLD_IDENTIFIER}{suffix}"))
-}
-
-/// Move `old` to `new` unless `new` already holds something. The two sit side
-/// by side, so this is a rename, not a copy.
-fn take_over(old: &std::path::Path, new: &std::path::Path) -> std::io::Result<bool> {
-    if !old.is_dir() {
-        return Ok(false);
-    }
-    if new.exists() {
-        if std::fs::read_dir(new)?.next().is_some() {
-            return Ok(false);
-        }
-        std::fs::remove_dir(new)?;
-    }
-    std::fs::rename(old, new)?;
-    Ok(true)
-}
-
-/// Versions up to 0.1.6 kept the database, settings and backups, and the
-/// webview's storage (sessions in progress), in folders named after the old
-/// identifier. Runs before anything opens them.
-fn adopt_old_folders(app: &AppHandle) {
-    let identifier = app.config().identifier.clone();
-    let Some(old) = old_folder_name(&identifier) else { return };
-    let path = app.path();
-    #[allow(unused_mut)]
-    let mut dirs = vec![path.app_data_dir(), path.app_local_data_dir()];
-    #[cfg(target_os = "macos")]
-    dirs.push(path.home_dir().map(|h| h.join("Library/WebKit").join(&identifier)));
-    for new in dirs.into_iter().flatten() {
-        let Some(parent) = new.parent() else { continue };
-        if let Err(e) = take_over(&parent.join(&old), &new) {
-            eprintln!("could not move {old} to {}: {e}", new.display());
-        }
-    }
-}
-
 // ---- commands: settings & system -------------------------------------------------
 
 #[tauri::command]
@@ -1003,35 +949,37 @@ async fn check_update(app: AppHandle) -> Result<UpdateInfo, String> {
     Ok(UpdateInfo { current, latest, newer, notes, missed })
 }
 
-/// Get the newer version: it has a new identifier, so it is a new app to the
-/// system, downloaded once by hand. This restarts Flashcards to copy the data for it
-/// (moving.rs), which then opens the download page and ends.
+/// Download the newest release, check its signature against the key built
+/// into this app (tauri.conf.json, plugins.updater.pubkey), install it and
+/// restart. The installer comes from the app, not a browser, so Windows does
+/// not ask about it the way it does a download; the signature is what makes
+/// that safe: anything not signed with the release key is refused. Progress
+/// goes out as "update-progress" (0-100, or -1 while the size is unknown).
 #[tauri::command]
-async fn start_move(app: AppHandle, window: WebviewWindow) -> Result<(), String> {
+async fn install_update(app: AppHandle, window: WebviewWindow) -> Result<(), String> {
     main_only(&window)?;
-    moving::request(&app)?;
+    use tauri_plugin_updater::UpdaterExt;
+    let update = app
+        .updater()
+        .map_err(|e| e.to_string())?
+        .check()
+        .await
+        .map_err(|e| format!("Could not check for the update: {e}"))?
+        .ok_or("There is no newer version to install.")?;
+    let mut done: usize = 0;
+    let progress = app.clone();
+    update
+        .download_and_install(
+            move |chunk, total| {
+                done += chunk;
+                let pct = total.map_or(-1, |t| if t == 0 { -1 } else { (done as u64 * 100 / t) as i64 });
+                let _ = progress.emit("update-progress", pct);
+            },
+            || {},
+        )
+        .await
+        .map_err(|e| format!("Could not install the update: {e}"))?;
     app.restart();
-}
-
-/// The start that copies the data: no window, only what came of it.
-fn finish_move(app: &AppHandle) {
-    ai::copy_key(&app.config().identifier);
-    let replace = if cfg!(target_os = "macos") {
-        "open the download and drag Flashcards to Applications. When asked, choose Replace."
-    } else {
-        "run the installer. It replaces this version."
-    };
-    let text = format!(
-        "Your sets, progress, settings and backups are ready for the new Flashcards.\n\nThe download page opens when you \
-         close this message. Then {replace}"
-    );
-    let handle = app.clone();
-    app.dialog().message(text).title("Flashcards is moving").show(move |_| {
-        if let Err(e) = handle.opener().open_url(DOWNLOAD_PAGE, None::<&str>) {
-            eprintln!("{e}");
-        }
-        handle.exit(0);
-    });
 }
 
 /// The main window showed "What's new" up to `version` (or it was the first
@@ -1242,7 +1190,7 @@ pub fn run() {
             open_link,
             open_download_page,
             check_update,
-            start_move,
+            install_update,
             mark_version_seen,
             set_tray_status,
             show_overlay,
@@ -1284,13 +1232,10 @@ pub fn run() {
         .setup(|app| {
             let handle = app.handle().clone();
 
-            adopt_old_folders(&handle);
-            let moved = moving::run_requested(&handle);
-            if let Some(Ok(())) = moved {
-                finish_move(&handle);
-                return Ok(());
-            }
             let data_dir = app.path().app_data_dir()?;
+            // Version 1.9.0 copied the data here and puts this in it. Once it is
+            // gone, the data is this version's, and no copy replaces it.
+            let _ = std::fs::remove_file(data_dir.join("waiting-for-new-version"));
             let conn = db::open(&db::path_in(&data_dir)).map_err(|e| format!("database: {e}"))?;
             app.manage(db::Db(Arc::new(Mutex::new(conn))));
 
@@ -1328,11 +1273,8 @@ pub fn run() {
                 let _ = register_hotkey(&handle, settings::DEFAULT_HOTKEY);
             }
 
-            if show || moved.is_some() {
+            if show {
                 show_main(&handle);
-            }
-            if let Some(Err(e)) = moved {
-                handle.dialog().message(e).title("Flashcards could not move").show(|_| {});
             }
             Ok(())
         })
@@ -1445,33 +1387,6 @@ mod tests {
         let (z, _, h) = overlay_layout(1280.0, 752.0, 1.0, 4000.0);
         assert_eq!(z, OVERLAY_MIN_ZOOM);
         assert_eq!(h, 752.0);
-    }
-
-    #[test]
-    fn old_folders_map_to_the_new_ones() {
-        assert_eq!(old_folder_name("com.gaggi32.flashcards.dev").as_deref(), Some("ch.404canvas.flashcards.dev"));
-        assert_eq!(old_folder_name("something.else"), None);
-        // Tests are debug builds: the real folder is left alone.
-        assert_eq!(old_folder_name("com.gaggi32.flashcards"), None);
-    }
-
-    #[test]
-    fn take_over_moves_once_and_never_overwrites() {
-        let root = std::env::temp_dir().join(format!("fc-takeover-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&root);
-        let (old, new) = (root.join("old"), root.join("new"));
-        std::fs::create_dir_all(&old).unwrap();
-        std::fs::write(old.join("flashcards.db"), b"cards").unwrap();
-        std::fs::create_dir_all(&new).unwrap(); // an empty folder may be replaced
-        assert!(take_over(&old, &new).unwrap());
-        assert_eq!(std::fs::read(new.join("flashcards.db")).unwrap(), b"cards");
-        assert!(!old.exists());
-        assert!(!take_over(&old, &new).unwrap());
-        std::fs::create_dir_all(&old).unwrap();
-        std::fs::write(old.join("flashcards.db"), b"stale").unwrap();
-        assert!(!take_over(&old, &new).unwrap());
-        assert_eq!(std::fs::read(new.join("flashcards.db")).unwrap(), b"cards");
-        std::fs::remove_dir_all(&root).unwrap();
     }
 
     #[test]

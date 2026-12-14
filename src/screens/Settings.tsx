@@ -22,6 +22,7 @@ import {
   exportFile,
   importFile,
   openDataFolder,
+  installUpdate,
   openDownloadPage,
   resumeHotkey,
   setAutostart as setLoginItem,
@@ -33,7 +34,6 @@ import {
 } from '@/lib/app/native';
 import { IS_WEB } from '@/lib/app/platform';
 import { useSettings } from '@/lib/app/settings';
-import { useMove } from '@/components/Moving';
 import { DESKTOP_PAGE } from '@/web/links';
 import { askToKeep, storageKept } from '@/web/pwa';
 import { asApiError } from '@/lib/store/errors';
@@ -189,7 +189,8 @@ export function SettingsScreen() {
   const [autostart, setAutostart] = useState<boolean | null>(null);
   const [update, setUpdate] = useState<UpdateInfo | null>(latestUpdate());
   const [checking, setChecking] = useState(false);
-  const { busy: leaving, problem: moveProblem, move } = useMove();
+  /** While an update downloads: percent, or -1 while the size is unknown. */
+  const [installing, setInstalling] = useState<number | null>(null);
   const [note, setNote] = useState<{ kind: 'ok' | 'err'; text: string; at: string } | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [model, setModel] = useState('');
@@ -281,6 +282,21 @@ export function SettingsScreen() {
       say('data', 'err', asApiError(err, 'Could not write a backup.').message);
     } finally {
       setBusy(null);
+    }
+  }
+
+  async function doInstall() {
+    setInstalling(-1);
+    clearNote('update');
+    const off = await listen<number>('update-progress', (e) => setInstalling(e.payload));
+    try {
+      // Restarts the app when it is done, so this only returns on a failure.
+      await installUpdate();
+    } catch (err) {
+      say('update', 'err', `${asApiError(err).message} You can still get it from the download page.`);
+      setInstalling(null);
+    } finally {
+      off();
     }
   }
 
@@ -567,15 +583,21 @@ export function SettingsScreen() {
                 <button
                   type="button"
                   className="rt-btn rt-btn--sm rt-btn--primary"
-                  disabled={leaving}
-                  onClick={() => void move()}
+                  disabled={installing !== null}
+                  onClick={() => void doInstall()}
                 >
-                  {leaving ? 'getting ready…' : `get version ${update.latest}`}
+                  {installing === null
+                    ? `install ${update.latest}`
+                    : installing < 0
+                      ? 'downloading…'
+                      : installing >= 100
+                        ? 'installing…'
+                        : `downloading ${installing}%`}
                 </button>
                 <button
                   type="button"
                   className="rt-linkbtn"
-                  title="The release page on GitHub. Your data only comes along with the button beside this"
+                  title="The release page on GitHub, to download the installer yourself"
                   onClick={() => void openDownloadPage()}
                 >
                   download page
@@ -588,15 +610,10 @@ export function SettingsScreen() {
           <div className="fc-news fc-news--update">
             <UpdateNotes missed={update.missed} current={update.current} />
             <p className="rt-small rt-ink-faint fc-news__foot">
-              This closes Flashcards, copies your data for the new version and opens its download page. Your
-              sets and progress come along.
+              Installing downloads it from GitHub, checks it is signed by Flashcards, installs it and restarts the app.
+              Your sets and progress stay.
             </p>
           </div>
-        )}
-        {moveProblem && (
-          <p className="rt-small" role="alert">
-            {moveProblem}
-          </p>
         )}
         {noteFor('update')}
         {noteFor('system')}

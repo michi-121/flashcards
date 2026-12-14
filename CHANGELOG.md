@@ -2,6 +2,10 @@
 
 All notable changes to Flashcards (desktop). Versions match the GitHub releases.
 
+## [2.0.0] — 2026-12-14
+### Changed
+- Flashcards has a new address. If you have version 1.9.0 or older, don't install this over it yourself: update inside the app to 1.9.0 first, then press "get version". That brings your data along.
+
 ## [1.9.0] — 2026-12-14
 ### Changed
 - Flashcards is moving to a new address. The next version has to be downloaded once by hand: Flashcards tells you when it is there, gets your data ready for it and opens the download page. After that, updates install from the app again.
@@ -190,7 +194,7 @@ All notable changes to Flashcards (desktop). Versions match the GitHub releases.
 ## [0.1.7] — 2026-11-11
 ### Changed
 - Standalone app: no website; local SQLite store, talks only to GitHub (updates) and OpenRouter (AI).
-- App identifier changed to `com.gaggi32.flashcards`; data, AI key and installer registry are carried over from 0.1.6.
+- App identifier changed to `com.michi-121.flashcards`; data, AI key and installer registry are carried over from 0.1.6.
 
 ## [0.1.6] — 2026-11-11
 ### Added
