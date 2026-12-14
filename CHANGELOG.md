@@ -2,6 +2,10 @@
 
 All notable changes to Flashcards (desktop). Versions match the GitHub releases.
 
+## [1.9.0] — 2026-12-14
+### Changed
+- Flashcards is moving to a new address. The next version has to be downloaded once by hand: Flashcards tells you when it is there, gets your data ready for it and opens the download page. After that, updates install from the app again.
+
 ## [1.8.2] — 2026-11-27
 ### Fixed
 - Swiping a card in Flashcards no longer flashes green or red on the card underneath.

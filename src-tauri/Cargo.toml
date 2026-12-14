@@ -1,6 +1,6 @@
 [package]
 name = "flashcards"
-version = "1.8.2"
+version = "1.9.0"
 description = "Flashcards — desktop study app with a hotkey overlay"
 authors = ["michi-121"]
 edition = "2021"

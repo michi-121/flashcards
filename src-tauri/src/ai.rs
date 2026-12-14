@@ -61,6 +61,15 @@ fn load_key() -> Option<String> {
     Some(key)
 }
 
+/// The key for the new version too, under the name it looks for (moving.rs).
+pub fn copy_key(identifier: &str) {
+    let Some(new) = crate::moving::new_identifier(identifier) else { return };
+    let Some(key) = load_key() else { return };
+    if let Err(e) = keyring::Entry::new(&new, ACCOUNT).and_then(|entry| entry.set_password(&key)) {
+        eprintln!("AI key: {e}");
+    }
+}
+
 pub fn read_key(cache: &KeyCache) -> Option<String> {
     let mut guard = cache.0.lock().expect("key cache poisoned");
     if let Some(cached) = guard.as_ref() {

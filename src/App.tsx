@@ -7,6 +7,7 @@ import { HashRouter, Navigate, Route, Routes, useLocation, useNavigate, useParam
 
 import Link from '@/components/Link';
 import { DialogHost } from '@/components/Dialogs';
+import { Moving } from '@/components/Moving';
 import { WhatsNew } from '@/components/WhatsNew';
 import { SetEditor, type EditorPanel } from '@/components/flashcards/SetEditor';
 import { IconCards, IconSettings } from '@/components/flashcards/FlashcardIcons';
@@ -182,6 +183,7 @@ export function App() {
         <div className="rt-page fc-page">
           <div className="fc-app">
             <AppBar />
+            {!IS_WEB && <Moving />}
             {!IS_WEB && <WhatsNew />}
             <PageMotion>
             <Routes>
