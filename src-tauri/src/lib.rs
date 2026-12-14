@@ -30,10 +30,10 @@ const MAIN: &str = "main";
 const OVERLAY: &str = "overlay";
 /// Passed to ourselves by the login item, so a login start stays in the tray.
 const AUTOSTART_FLAG: &str = "--hidden";
-const DOWNLOAD_PAGE: &str = "https://github.com/gaggi32/flashcards/releases/latest";
-const LATEST_RELEASE: &str = "https://api.github.com/repos/gaggi32/flashcards/releases/latest";
+const DOWNLOAD_PAGE: &str = "https://github.com/michi-121/flashcards/releases/latest";
+const LATEST_RELEASE: &str = "https://api.github.com/repos/michi-121/flashcards/releases/latest";
 /// The recent releases, for the notes of every version an update skips over.
-const RECENT_RELEASES: &str = "https://api.github.com/repos/gaggi32/flashcards/releases?per_page=20";
+const RECENT_RELEASES: &str = "https://api.github.com/repos/michi-121/flashcards/releases?per_page=20";
 /// Hosts a link in the UI may open in the default browser. Everything else is
 /// refused, and the webviews themselves never navigate away from the app.
 const LINK_HOSTS: &[&str] = &["openrouter.ai", "github.com"];

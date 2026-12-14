@@ -164,7 +164,7 @@ pub async fn send(http: &reqwest::Client, key: &str, endpoint: Endpoint, body: O
     };
     let res = req
         .bearer_auth(key)
-        .header("HTTP-Referer", "https://github.com/gaggi32/flashcards")
+        .header("HTTP-Referer", "https://github.com/michi-121/flashcards")
         .header("X-Title", "Flashcards desktop")
         .send()
         .await

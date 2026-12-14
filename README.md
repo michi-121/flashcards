@@ -41,7 +41,7 @@ move them with export and import.
 - File access happens only through native open and save dialogs.
 - The update check asks GitHub for the version of the newest release and
   nothing else. Installing an update is always your own download from the
-  [releases page](https://github.com/gaggi32/flashcards/releases).
+  [releases page](https://github.com/michi-121/flashcards/releases).
 
 ## Development
 

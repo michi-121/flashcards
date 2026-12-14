@@ -2,7 +2,7 @@
 name = "flashcards"
 version = "1.8.2"
 description = "Flashcards — desktop study app with a hotkey overlay"
-authors = ["gaggi32"]
+authors = ["michi-121"]
 edition = "2021"
 rust-version = "1.77.2"
 
