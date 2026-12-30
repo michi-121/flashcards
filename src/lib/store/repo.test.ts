@@ -157,6 +157,25 @@ describe('learning', () => {
     expect(list.find((s) => s.id === empty.set.id)?.glance).toEqual({ learned: 0, learning: 0, studiedAt: null, peek: [] });
   });
 
+  it('finds what is due by the review date, the set with the most first', async () => {
+    const a = await setWith(3, 'A');
+    const b = await setWith(3, 'B');
+    await setWith(2, 'Never studied');
+    await repo.reviewCard(a.cards[0].id, 5, '2026-11-09', null); // due on the 10th
+    await repo.reviewCard(b.cards[0].id, 1, '2026-11-08', null); // overdue since the 9th
+    await repo.reviewCard(b.cards[1].id, 5, '2026-11-09', null);
+    await repo.reviewCard(b.cards[2].id, 5, TODAY, null); // tomorrow
+    expect(await repo.dueSets(TODAY)).toEqual([
+      { id: b.set.id, title: 'B', due: 2 },
+      { id: a.set.id, title: 'A', due: 1 },
+    ]);
+    expect((await repo.learnQueue(b.set.id, TODAY)).map((c) => c.id).sort()).toEqual([b.cards[0].id, b.cards[1].id].sort());
+
+    // Going over a card moves it on.
+    await repo.reviewCard(a.cards[0].id, 5, TODAY, 1);
+    expect((await repo.dueSets(TODAY)).map((s) => s.title)).toEqual(['B']);
+  });
+
   it('counts a streak that ends today or yesterday', () => {
     expect(repo.streakFrom(['2026-11-10', '2026-11-09', '2026-11-07'], TODAY)).toBe(2);
     expect(repo.streakFrom(['2026-11-09', '2026-11-08'], TODAY)).toBe(2);

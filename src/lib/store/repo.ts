@@ -8,6 +8,7 @@ import {
   LIMITS,
   type CardDTO,
   type LearnCardDTO,
+  type DueSetDTO,
   type LearnStatsDTO,
   type LearnStatus,
   type ProgressDTO,
@@ -450,8 +451,12 @@ function toLearnCard(row: CardWithProgress): LearnCardDTO {
  * Learn mode's queue for one set: new cards first, then the ones still being
  * learned (shortest streak first), then the learned ones; set order within
  * each group. No card is held back until a review date.
+ *
+ * `dueOn` (YYYY-MM-DD) leaves only the cards to go over again by that day, for
+ * a "due today" round. A card never answered has no such day.
  */
-export async function learnQueue(setId: number): Promise<LearnCardDTO[]> {
+export async function learnQueue(setId: number, dueOn?: string): Promise<LearnCardDTO[]> {
+  if (dueOn !== undefined) parse(dayField, dueOn);
   await summary(parse(idField, setId));
   const rows = await db().select<CardWithProgress>(
     `SELECT ${CARD_WITH_PROGRESS} FROM cards c LEFT JOIN progress p ON p.card_id = c.id
@@ -460,11 +465,24 @@ export async function learnQueue(setId: number): Promise<LearnCardDTO[]> {
   );
   return rows
     .map(toLearnCard)
+    .filter((c) => dueOn === undefined || (c.progress !== null && c.progress.nextReviewDate <= dueOn))
     .sort(
       (a, b) =>
         STATUS_ORDER[a.status] - STATUS_ORDER[b.status] ||
         (a.progress?.repetitionNumber ?? 0) - (b.progress?.repetitionNumber ?? 0),
     );
+}
+
+/** The sets with cards to go over again by `today`, the most first. */
+export async function dueSets(today: string): Promise<DueSetDTO[]> {
+  parse(dayField, today);
+  const rows = await db().select<DueSetDTO>(
+    `SELECT s.id, s.title, COUNT(*) AS due
+     FROM progress p JOIN cards c ON c.id = p.card_id JOIN sets s ON s.id = c.set_id
+     WHERE p.next_review_date <= ? GROUP BY s.id ORDER BY due DESC, s.title COLLATE NOCASE, s.id`,
+    [today],
+  );
+  return rows.map((r) => ({ id: Number(r.id), title: r.title, due: Number(r.due) }));
 }
 
 export async function learnStats(setId: number): Promise<LearnStatsDTO> {

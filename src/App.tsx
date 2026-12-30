@@ -59,6 +59,12 @@ function EditSet() {
   return <WithSetId render={(id) => <SetEditor setId={id} aiModel={model} />} />;
 }
 
+function Learn() {
+  const [params] = useSearchParams();
+  const due = params.get('due') === '1';
+  return <WithSetId render={(id) => <LearnClient key={String(due)} setId={id} due={due} />} />;
+}
+
 /** Rust's tray menu and the overlay ask for a screen with a `navigate` event. */
 function NavigationListener() {
   const navigate = useNavigate();
@@ -190,7 +196,7 @@ export function App() {
               <Route path="/flashcards/new" element={<NewSet />} />
               <Route path="/flashcards/:id" element={<WithSetId render={(id) => <SetClient setId={id} />} />} />
               <Route path="/flashcards/:id/edit" element={<EditSet />} />
-              <Route path="/flashcards/:id/learn" element={<WithSetId render={(id) => <LearnClient setId={id} />} />} />
+              <Route path="/flashcards/:id/learn" element={<Learn />} />
               <Route path="/flashcards/:id/write" element={<WithSetId render={(id) => <WriteClient setId={id} />} />} />
               <Route path="/flashcards/:id/test" element={<WithSetId render={(id) => <TestClient setId={id} />} />} />
               <Route

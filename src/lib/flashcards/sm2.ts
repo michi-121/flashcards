@@ -119,7 +119,7 @@ export function applySM2(
 /**
  * One review as learn mode sends it. Learn mode has no day cycle: every answer
  * counts, whenever it is given, so a card can go from new to learned in one
- * sitting. The review date SM-2 works out is still stored, but nothing reads it.
+ * sitting. The review date SM-2 works out is what "due today" goes by.
  *
  * `seen` makes a review safe to send twice (a response lost on a bad
  * connection, then retried). It is the streak (repetitionNumber) the client

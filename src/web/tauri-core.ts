@@ -80,6 +80,7 @@ const COMMANDS: Record<string, (args: Args) => Promise<unknown>> = {
   suspend_hotkey: nothing,
   resume_hotkey: nothing,
   set_tray_status: nothing,
+  tint_title_bar: nothing,
   show_overlay: nothing,
   hide_overlay: nothing,
   overlay_closed: nothing,

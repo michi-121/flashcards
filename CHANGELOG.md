@@ -2,6 +2,15 @@
 
 All notable changes to Flashcards (desktop). Versions match the GitHub releases.
 
+## [2.2.0] — 2026-12-30
+### Added
+- "Cards due today" above your sets: every card to review today, by set, with a button that starts the review.
+### Changed
+- A new icon.
+- On Windows 11 the title bar has the app's own colour, light or dark, without the icon and name.
+- The four ways to study are two by two on a set's page.
+- Uses less disk space: browser parts it never needed are no longer downloaded.
+
 ## [2.1.0] — 2026-12-30
 ### Added
 - Generate cards with your Claude subscription instead of an OpenRouter key. It uses Claude Code on your computer, installed and signed in: press "use Claude Code" in "generate with AI", or choose it under Settings → AI card generator, where you can also pick Sonnet or Opus. Screenshots work too.

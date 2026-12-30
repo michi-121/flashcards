@@ -31,6 +31,7 @@ import type {
   GenerateCount,
   GenerateResult,
   LearnCardDTO,
+  DueSetDTO,
   LearnStatsDTO,
   ProgressDTO,
   SetDTO,
@@ -147,8 +148,13 @@ export function deleteCard(id: number): Promise<{ ok: true }> {
 
 // --- learn mode ---
 
-export function fetchLearnQueue(setId: number): Promise<{ cards: LearnCardDTO[] }> {
-  return read(async () => ({ cards: await repo.learnQueue(setId) }));
+/** `dueOn`: only the cards due by that day (YYYY-MM-DD). */
+export function fetchLearnQueue(setId: number, dueOn?: string): Promise<{ cards: LearnCardDTO[] }> {
+  return read(async () => ({ cards: await repo.learnQueue(setId, dueOn) }));
+}
+
+export function fetchDueSets(today: string): Promise<DueSetDTO[]> {
+  return read(() => repo.dueSets(today));
 }
 
 export function fetchLearnStats(setId: number): Promise<{ stats: LearnStatsDTO }> {

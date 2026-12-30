@@ -15,7 +15,7 @@ browser app (see "Web version"), separate from the desktop app.
 - `cargo test --manifest-path src-tauri/Cargo.toml` — Rust unit tests (needs `dist/` to exist; `mkdir dist` if missing).
 - `npm run tauri:build` — local installer in `src-tauri/target/release/bundle/`.
 - `npm run dev:web` (:1431), `npm run build:web` (→ `dist-web/`), `npm run publish:web` — the web version (below).
-- Icon: `node scripts/make-icon.mjs && npx tauri icon app-icon.png`, then delete everything in `src-tauri/icons/` except the five files `tauri.conf.json` lists.
+- Icon: drawn in `app-icon.svg`: `npx tauri icon app-icon.svg`, then delete everything in `src-tauri/icons/` except the five files `tauri.conf.json` lists.
 
 ## Layout
 - `src-tauri/src/lib.rs` — windows (built in Rust with a navigation guard), tray, hotkey, every command.
@@ -39,6 +39,7 @@ browser app (see "Web version"), separate from the desktop app.
 - Schema changes: add `src-tauri/schema/00N_*.sql`, list it in `db.rs` MIGRATIONS, in `src/lib/store/testDb.ts` and in `src/web/engine.ts` MIGRATIONS. Never edit a shipped step.
 - No `window.confirm/prompt` (WKWebView): use `ask` from `src/components/Dialogs.tsx`.
 - Motion: Settings → Motion is full / calm / off (`data-motion` on <html>). Off stills everything; calm drops `.fx-big` effects and screen slides. Effects run from script ask `motionLevel()` (`lib/app/theme.ts`). Never make input wait for an animation: a new press finishes the running one. Animate with `translate`/`scale` properties where the element's `transform` is written by script (the deck's drag).
+- Title bar: the native one, in the page's background (`titlebar.rs`, the same file in Dash, Lingo, Flashcards and Prep; Windows 11 only). The page sends the colour (`tintTitleBar in src/lib/app/theme.ts`), because only it knows its theme, and again whenever Windows switches light/dark.
 - Identifier `com.michi-121.flashcards`, publisher `michi-121` since 2.0.0. Version 1.9.0 (branch `last-old-id`, `moving.rs`) is the last with the old ones: it copies the data here, and only it knows the old name. `latest.json` on every release stays that of v1.9.0 (release.yml), so older installs always go through it; this version's updater reads `update.json`. Never change either again without the same kind of move.
 - The update check reads `api.github.com/repos/michi-121/flashcards/releases/latest` (no token), so it needs the repo to be public.
 - Version lives in three places: `package.json`, `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml`. The release job refuses a tag that does not match all three.
@@ -47,7 +48,7 @@ browser app (see "Web version"), separate from the desktop app.
 The same React app for the browser, at https://404canvas.ch/flashcards (phones and computers, installable, offline). It is **not connected** to the desktop app, the site or any server: sets live in that browser's IndexedDB, and the only way between the two is an export file. Keep it that way.
 - `--mode web` loads `.env.web` (`VITE_TARGET=web` → `IS_WEB`, `src/lib/app/platform.ts`) and `vite.config.ts` aliases each `@tauri-apps/*` import to its stand-in in `src/web/`. `tauri-core.ts` runs every Rust command in the browser: the database is sql.js on the same schema with the same batch rules (`engine.ts`; the whole file goes to IndexedDB after each batch; a Web Lock plus a version counter keeps tabs from overwriting each other), settings and the OpenRouter key in IndexedDB, export = download, import = file picker, PDF = print dialog. Unknown commands reject: **a new Rust command needs its web counterpart there.**
 - Desktop-only UI (overlay, reminders, backups, updates, login item, What's new) is hidden behind `IS_WEB`; `src/web/WebNotice.tsx` says where the sets are. Import web modules into shared code only if they have no top-level side effects (`links.ts`, `pwa.ts`), so the desktop bundle stays without sql.js.
-- Offline: `web/sw.js` is a template the build fills with every file's name (cache `fcweb-<hash>`; never `flashcards-*`, the site's retired worker deletes those). Icons: `node scripts/make-icon.mjs --web` → `web/public/`.
+- Offline: `web/sw.js` is a template the build fills with every file's name (cache `fcweb-<hash>`; never `flashcards-*`, the site's retired worker deletes those). Icons: `npx tauri icon web/app-icon-full.svg -p 180 -p 192 -p 512 -o <temp>`, copied to `web/public/` (`apple-touch-icon.png` is the 180 one).
 - Publishing: `npm run build:web && npm run publish:web` replaces `C:\dev\404canvas\public\flashcards\`; then commit "web: Flashcards vX.Y.Z" in the site and push (Vercel deploys). On the site, `next.config.mjs` rewrites `/flashcards` to the build's `index.html` and sets its headers (incl. `Service-Worker-Allowed`), and `middleware.ts` lets `/flashcards*` through without an account under `buildFlashcardsWebCsp` (`lib/csp.ts`): a new host the app talks to goes there.
 
 ## Releasing

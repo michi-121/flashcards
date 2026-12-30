@@ -5,6 +5,7 @@ mod ai;
 mod claude;
 mod db;
 mod settings;
+mod titlebar;
 
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
@@ -63,10 +64,11 @@ struct AppState {
 /// WebView2 environment, which refuses windows asking for different options.
 /// wry's defaults, plus WebView2's occlusion throttling turned off: a panel
 /// shown over the main window was taken for covered and froze on the first
-/// frame of its entrance. Hidden windows are still throttled. Unused off
-/// Windows.
+/// frame of its entrance. Hidden windows are still throttled. No
+/// component downloads either (ad filter, speech recognition, some 40 MB per
+/// app): these windows show only the app's own pages. Unused off Windows.
 const BROWSER_ARGS: &str =
-    "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection,CalculateNativeWinOcclusion --disable-backgrounding-occluded-windows";
+    "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection,CalculateNativeWinOcclusion --disable-backgrounding-occluded-windows --disable-component-update";
 
 /// The app's own pages only. In dev that is the Vite server; in a build it is
 /// Tauri's asset protocol (tauri://localhost on macOS, http(s)://tauri.localhost
@@ -1195,6 +1197,7 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .manage(ai::KeyCache(Mutex::new(None)))
         .invoke_handler(tauri::generate_handler![
+            titlebar::tint_title_bar,
             db_select,
             db_batch,
             backup_now,

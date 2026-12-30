@@ -56,6 +56,7 @@ import { ResetButton } from '@/components/flashcards/ResetButton';
 import { SwitchSides } from '@/components/flashcards/SwitchSides';
 import { CountUp } from '@/components/motion/CountUp';
 import { Confetti } from '@/components/motion/Confetti';
+import { dueHref, useDueSets } from '@/components/DuePanel';
 import { MoreControls, useInOverlay } from '@/components/flashcards/overlaySlot';
 
 /** How long "correct" stays up before the next card, unless Enter comes first. */
@@ -72,7 +73,8 @@ const SIDE_NAME: Record<AnswerWith, { prompt: string; answer: string }> = {
   definition: { prompt: 'term', answer: 'definition' },
 };
 
-export function LearnClient({ setId }: { setId: number }) {
+/** `due`: a "due today" round, over only the cards due for another look. */
+export function LearnClient({ setId, due = false }: { setId: number; due?: boolean }) {
   const { set, error } = useSet(setId);
 
   if (!set) {
@@ -92,7 +94,7 @@ export function LearnClient({ setId }: { setId: number }) {
         </div>
       ) : (
         <StudyArea>
-          <LearnMode set={set} />
+          <LearnMode set={set} due={due} />
         </StudyArea>
       )}
     </main>
@@ -111,7 +113,11 @@ const boxAt = (s: LearnSession) => `${s.index}:${s.step.kind}`;
  */
 type Streaks = Map<number, number | null>;
 
-function LearnMode({ set }: { set: SetDTO }) {
+/**
+ * A due round is not kept: what is left of it is simply what is still due. So
+ * it starts at once, and leaves a Learn session in progress alone.
+ */
+function LearnMode({ set, due }: { set: SetDTO; due: boolean }) {
   const [today, setToday] = useState<Today | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [answerWith, setAnswerWith] = useState<AnswerWith>('term');
@@ -135,8 +141,8 @@ function LearnMode({ set }: { set: SetDTO }) {
     setSession(null);
     setSavedSession(null);
     typed.current = null;
-    Promise.all([fetchLearnQueue(set.id), fetchLearnStats(set.id), loadSide(set.id, 'learn')])
-      .then(async ([queue, stats, side]) => [queue, stats, side, await loadLearn(set.id, queue.cards, set.cards)] as const)
+    Promise.all([fetchLearnQueue(set.id, due ? todayKey() : undefined), fetchLearnStats(set.id), loadSide(set.id, 'learn')])
+      .then(async ([queue, stats, side]) => [queue, stats, side, due ? null : await loadLearn(set.id, queue.cards, set.cards)] as const)
       .then(([queue, stats, side, saved]) => {
         if (!live) return;
         // A new session starts on the side this set was last studied with.
@@ -162,7 +168,7 @@ function LearnMode({ set }: { set: SetDTO }) {
     return () => {
       live = false;
     };
-  }, [set]);
+  }, [set, due]);
 
   useEffect(() => load(), [load]);
 
@@ -184,31 +190,32 @@ function LearnMode({ set }: { set: SetDTO }) {
 
   // Kept on every change, without waiting for it.
   useEffect(() => {
-    if (!session || !today) return;
+    if (!session || !today || due) return;
     saveLearn(set.id, session, typedFor(session));
-  }, [session, set.id, today]);
+  }, [session, set.id, today, due]);
 
   const onTyped = useCallback(
     (s: LearnSession, text: string) => {
       typed.current = { at: boxAt(s), text };
-      saveLearn(set.id, s, text, { typing: true });
+      if (!due) saveLearn(set.id, s, text, { typing: true });
     },
-    [set.id],
+    [set.id, due],
   );
 
   // The overlay is for a quick round: no setup screen, Learn starts at once on
   // the side last used, after every load (a reset included). A saved session
   // has already carried on in load().
   const inOverlay = useInOverlay();
+  const atOnce = inOverlay || due;
   const startedFor = useRef<Today | null>(null);
   useEffect(() => {
-    if (!inOverlay || !today || session || startedFor.current === today || today.queue.length === 0) return;
+    if (!atOnce || !today || session || startedFor.current === today || today.queue.length === 0) return;
     startedFor.current = today;
     typed.current = null;
-    clearSession(set.id, 'learn');
+    if (!due) clearSession(set.id, 'learn');
     rememberSide(set.id, 'learn', answerWith);
     setSession(startLearn(sessionOrder(today.queue), set.cards, answerWith));
-  }, [inOverlay, today, session, answerWith, set]);
+  }, [atOnce, due, today, session, answerWith, set]);
 
   // The summary's learned count has to come from the server: the reviews just
   // saved have moved it.
@@ -246,10 +253,12 @@ function LearnMode({ set }: { set: SetDTO }) {
     );
   }
 
-  if (!session && inOverlay && today.queue.length > 0) {
+  if (!session && atOnce && today.queue.length > 0) {
     // Starting by itself (the effect above): nothing to show for a frame.
     return null;
   }
+
+  if (!session && due) return <NothingDue setId={set.id} />;
 
   if (!session) {
     return (
@@ -279,6 +288,7 @@ function LearnMode({ set }: { set: SetDTO }) {
         session={session}
         setId={set.id}
         stats={endStats}
+        due={due}
         onResume={() => setSession(resume(session))}
         onRestart={load}
       />
@@ -1115,16 +1125,48 @@ function Checkpoint({
 
 // --- end of the session ---
 
+/** On to the next set with cards due today, or home once there is none. */
+function NextDue({ setId }: { setId: number }) {
+  const sets = useDueSets(setId);
+  const next = sets?.find((s) => s.id !== setId);
+  if (!sets) return null;
+  return next ? (
+    <Link href={dueHref(next.id)} className="rt-btn rt-btn--primary" autoFocus>
+      next: {next.title} · {next.due} due
+    </Link>
+  ) : (
+    <Link href="/flashcards" className="rt-btn rt-btn--primary" autoFocus>
+      done for today
+    </Link>
+  );
+}
+
+function NothingDue({ setId }: { setId: number }) {
+  return (
+    <div className="fc-panel fc-summary" role="status">
+      <h2 className="fc-panel__title">nothing due here today</h2>
+      <div className="rt-btnrow">
+        <NextDue setId={setId} />
+        <Link href={`/flashcards/${setId}`} className="rt-btn">
+          back to set
+        </Link>
+      </div>
+    </div>
+  );
+}
+
 function Summary({
   session,
   setId,
   stats,
+  due,
   onResume,
   onRestart,
 }: {
   session: LearnSession;
   setId: number;
   stats: LearnStatsDTO | 'error' | null;
+  due: boolean;
   onResume: () => void;
   onRestart: () => void;
 }) {
@@ -1133,6 +1175,8 @@ function Summary({
 
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
+      // After a due round Enter is for the way on, which has the focus.
+      if (due && finished) return;
       if (e.key === 'Enter' && !enterIsForFocus()) {
         e.preventDefault();
         if (finished) onRestart();
@@ -1141,7 +1185,7 @@ function Summary({
     }
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [finished, onRestart, onResume]);
+  }, [due, finished, onRestart, onResume]);
 
   return (
     <div className="fc-panel fc-summary" role="status">
@@ -1171,7 +1215,9 @@ function Summary({
       </p>
 
       <div className="rt-btnrow">
-        {finished ? (
+        {finished && due ? (
+          <NextDue setId={setId} />
+        ) : finished ? (
           <button type="button" className="rt-btn rt-btn--primary" onClick={onRestart} autoFocus>
             learn again
           </button>

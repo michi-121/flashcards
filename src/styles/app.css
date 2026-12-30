@@ -132,6 +132,69 @@
   margin-top: 8px;
 }
 
+/* ---------- due today ---------- */
+.due {
+  display: flex;
+  align-items: center;
+  gap: 12px 22px;
+  padding-bottom: 14px;
+}
+.due__sets {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.due__sets li {
+  min-width: 0;
+}
+.rt-page.fc-page .due__set {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  padding: 4px 10px;
+  border: 1px solid var(--fc-line);
+  border-radius: 999px;
+  font-size: 13px;
+  color: var(--rt-ink);
+  text-decoration: none;
+  transition: border-color 0.15s ease;
+}
+.rt-page.fc-page .due__set:hover {
+  border-color: var(--rt-ink-faint);
+}
+.due__name {
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.due__count {
+  color: var(--rt-ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+.due__go {
+  flex-shrink: 0;
+}
+@media (max-width: 560px) {
+  .due {
+    flex-wrap: wrap;
+  }
+  .due__sets {
+    order: 3;
+    flex-basis: 100%;
+  }
+  .due__go {
+    margin-left: auto;
+  }
+}
+
 /* ---------- settings ---------- */
 .set-section {
   scroll-margin-top: 12px;

@@ -124,3 +124,6 @@ export type GenerateResult = {
   billedTo: BilledTo;
   usage: AiUsage | null;
 };
+
+/** A set with cards due for another look, and how many. */
+export type DueSetDTO = { id: number; title: string; due: number };

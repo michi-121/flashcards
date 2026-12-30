@@ -18,6 +18,7 @@ import {
 } from '@/lib/app/setDrag';
 import { IS_WEB } from '@/lib/app/platform';
 import { WebNotice } from '@/web/WebNotice';
+import { DuePanel } from '@/components/DuePanel';
 import { TodayPanel } from '@/components/TodayPanel';
 import { useDataVersion } from '@/lib/app/events';
 import { forget, primed } from '@/lib/app/prime';
@@ -265,6 +266,7 @@ export function SetsClient() {
         </div>
       </div>
 
+      <DuePanel version={version} />
       {IS_WEB ? <WebNotice /> : <TodayPanel version={version} />}
 
       <section className="rt-section">

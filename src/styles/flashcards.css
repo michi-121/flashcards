@@ -456,7 +456,8 @@
 /* ---------- set page: mode picker ---------- */
 .fc-modes {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  /* Four modes: two by two, never three and one. */
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
 }
 .rt-page.fc-page .fc-mode {
@@ -1742,6 +1743,11 @@
   }
   .fc-modes {
     gap: 8px;
+  }
+  @media (max-width: 460px) {
+    .fc-modes {
+      grid-template-columns: minmax(0, 1fr);
+    }
   }
   .fc-flip__face {
     padding: 40px 18px 30px;
