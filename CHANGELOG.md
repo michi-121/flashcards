@@ -2,6 +2,16 @@
 
 All notable changes to Flashcards (desktop). Versions match the GitHub releases.
 
+## [2.3.0] — 2026-12-30
+### Added
+- "Not today" hides the cards to review until tomorrow; a switch in Settings → Study hides them for good.
+### Changed
+- "Cards due today" is now "cards to review" and says where the day comes from: Learn picks it by itself.
+- Settings are sorted into tabs, with a search across all of them.
+### Fixed
+- The sets in that list no longer light up brightly under the pointer.
+- After an update Windows shows the new icon in the taskbar, not the old one it had stored.
+
 ## [2.2.0] — 2026-12-30
 ### Added
 - "Cards due today" above your sets: every card to review today, by set, with a button that starts the review.

@@ -1,12 +1,12 @@
-// Settings, in the same sections Lingo and Dash use: overlay, study,
-// reminders, look, AI, data, system.
+// Settings, in the same tabs as Prep's, with a search across all of them.
 
 import { isEnabled as autostartEnabled } from '@tauri-apps/plugin-autostart';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useLocation } from 'react-router';
 
 import Link from '@/components/Link';
 import { ask } from '@/components/Dialogs';
+import { Find } from '@/components/Find';
 import { AiKeyPanel } from '@/components/flashcards/AiKeyPanel';
 import { ClaudePanel } from '@/components/flashcards/ClaudePanel';
 import { IconChevronLeft } from '@/components/flashcards/FlashcardIcons';
@@ -34,6 +34,7 @@ import {
   type UpdateInfo,
 } from '@/lib/app/native';
 import { IS_WEB } from '@/lib/app/platform';
+import { fits, wordsOf } from '@/lib/app/find';
 import { useSettings } from '@/lib/app/settings';
 import { DESKTOP_PAGE } from '@/web/links';
 import { askToKeep, storageKept } from '@/web/pwa';
@@ -42,16 +43,33 @@ import { exportAll, importAll, parseExport } from '@/lib/store/transfer';
 
 export const DEFAULT_MODEL = 'google/gemini-3.8-flash';
 
-function Section({ id, title, children }: { id?: string; title: string; children: ReactNode }) {
+/** In a browser there is no overlay. */
+const TABS = (['general', 'study', 'ai', 'overlay', 'data'] as const).filter((t) => !IS_WEB || t !== 'overlay');
+type Tab = 'general' | 'study' | 'ai' | 'overlay' | 'data';
+
+/** The tab that is open, or the words that are looked for instead. */
+const Shown = createContext<{ tab: Tab; words: string[] }>({ tab: 'general', words: [] });
+const InSection = createContext('');
+
+function Section({ id, tab, title, children }: { id?: string; tab: Tab; title: string; children: ReactNode }) {
+  const shown = useContext(Shown);
+  if (shown.words.length === 0 && shown.tab !== tab) return null;
+  // While something is looked for, one without rows is hidden (app.css).
   return (
     <section className="rt-section set-section" id={id}>
       <div className="rt-label">{title}</div>
-      <div className="fc-panel set-panel">{children}</div>
+      <div className="fc-panel set-panel">
+        <InSection value={`${tab} ${title}`}>{children}</InSection>
+      </div>
     </section>
   );
 }
 
-function Row({ label, hint, children }: { label: string; hint?: ReactNode; children: ReactNode }) {
+/** `find`: more words it is found by. */
+function Row({ label, hint, find = '', children }: { label: string; hint?: ReactNode; find?: string; children: ReactNode }) {
+  const { words } = useContext(Shown);
+  const section = useContext(InSection);
+  if (!fits(words, section, label, typeof hint === 'string' ? hint : '', find)) return null;
   return (
     <div className="set-row">
       <div className="set-row__text">
@@ -61,6 +79,18 @@ function Row({ label, hint, children }: { label: string; hint?: ReactNode; child
       <div className="set-row__control">{children}</div>
     </div>
   );
+}
+
+/** A setting with a layout of its own, found by the words in `find`. */
+function Block({ find, children }: { find: string; children: ReactNode }) {
+  const { words } = useContext(Shown);
+  const section = useContext(InSection);
+  return fits(words, section, find) ? <div className="set-block">{children}</div> : null;
+}
+
+/** Explains its section; not there while something is looked for. */
+function Foot({ children }: { children: ReactNode }) {
+  return useContext(Shown).words.length > 0 ? null : <p className="rt-small rt-ink-faint set-foot">{children}</p>;
 }
 
 function Switch({ on, label, onChange, disabled }: { on: boolean; label: string; onChange: (v: boolean) => void; disabled?: boolean }) {
@@ -94,9 +124,10 @@ function NumberField({ value, min, max, label, onChange }: { value: number; min:
       value={draft}
       onChange={(e) => setDraft(e.target.value)}
       onBlur={() => {
-        const n = Math.round(Number(draft));
-        if (Number.isFinite(n)) onChange(Math.min(max, Math.max(min, n)));
-        else setDraft(String(value));
+        const typed = draft.trim() === '' ? NaN : Math.round(Number(draft));
+        const next = Number.isFinite(typed) ? Math.min(max, Math.max(min, typed)) : value;
+        setDraft(String(next));
+        if (next !== value) onChange(next);
       }}
     />
   );
@@ -195,6 +226,8 @@ export function SettingsScreen() {
   const [note, setNote] = useState<{ kind: 'ok' | 'err'; text: string; at: string } | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [model, setModel] = useState('');
+  const [query, setQuery] = useState('');
+  const loaded = settings !== null;
   /** The web version: whether the browser promised to keep the sets. */
   const [kept, setKept] = useState<boolean | null>(null);
 
@@ -212,11 +245,14 @@ export function SettingsScreen() {
   }, []);
   useEffect(() => setModel(settings?.aiModel ?? ''), [settings?.aiModel]);
 
-  // /settings#data from the empty sets list or the tray.
+  // A tab, or "updates" from the app bar, which is in the first one.
+  const at = location.hash.replace('#', '');
+  const tab = TABS.find((t) => t === at) ?? 'general';
+  const words = wordsOf(query);
+  // Not again after each save.
   useEffect(() => {
-    const id = location.hash.replace('#', '');
-    if (id) document.getElementById(id)?.scrollIntoView({ block: 'start' });
-  }, [location.hash, settings]);
+    if (at === 'updates' && loaded) document.getElementById(at)?.scrollIntoView({ block: 'start' });
+  }, [at, loaded]);
 
   if (!settings) return <main className="rt-boot"><div className="fc-skel" style={{ height: 200 }} /></main>;
   const s = settings;
@@ -334,11 +370,34 @@ export function SettingsScreen() {
       <div className="rt-pagehead fc-pagehead">
         <h1>settings</h1>
       </div>
+      <div className="set-head">
+        <nav className="set-tabs" aria-label="Settings">
+          {TABS.map((t) => {
+            const isOpen = t === tab && words.length === 0;
+            return (
+              <Link
+                key={t}
+                href={`/settings#${t}`}
+                replace
+                className={`set-tab${isOpen ? ' is-active' : ''}`}
+                aria-current={isOpen ? 'page' : undefined}
+                onClick={() => setQuery('')}
+              >
+                {t === 'ai' ? 'AI cards' : t}
+              </Link>
+            );
+          })}
+        </nav>
+        <Find label="Find a setting" value={query} onChange={setQuery} />
+      </div>
       {noteFor('general')}
 
+      <Shown value={{ tab, words }}>
+      <div key={words.length > 0 ? 'found' : tab} className={`set-body fx-page${words.length > 0 ? ' is-found' : ''}`}>
+
       {!IS_WEB && (
-      <Section title="overlay">
-        <Row label="Hotkey" hint="Opens the study overlay from any app. Pressing it again hides it.">
+      <Section tab="overlay" title="overlay">
+        <Row label="Hotkey" find="shortcut keyboard" hint="Opens the study overlay from any app. Pressing it again hides it.">
           <HotkeyRecorder value={s.hotkey} onSave={async (hotkey) => void (await save({ ...s, hotkey }))} />
         </Row>
         <Row label="Size" hint="On top of the size it takes by itself, which follows the screen it opens on.">
@@ -359,13 +418,13 @@ export function SettingsScreen() {
         <Row label="Stay on top of fullscreen apps" hint="For games and videos that pull themselves back in front.">
           <Switch label="Stay on top of fullscreen apps" on={s.overlayTopmostWatch} onChange={(v) => patch({ overlayTopmostWatch: v })} />
         </Row>
-        <p className="rt-small rt-ink-faint set-foot">
+        <Foot>
           The overlay runs the same Flashcards, Write, Learn and Test as this window. Flashcards, Write and Learn share their session: what you do in one carries on in the other. A test belongs to the window it was started in. Pick its set in the overlay, above your sets, or on a set&apos;s page.
-        </p>
+        </Foot>
       </Section>
       )}
 
-      <Section title="answers">
+      <Section tab="study" title="answers">
         <Row
           label="Answers with alternatives"
           hint={'For cards that list several answers with , ; or / between them, like "Reaktion, Antwort" or "gut / lecker".'}
@@ -380,21 +439,31 @@ export function SettingsScreen() {
             ]}
           />
         </Row>
-        <p className="rt-small rt-ink-faint set-foot">
+        <Foot>
           <strong>Exact:</strong> every alternative has to be typed, in any order. <strong>Easier:</strong> any one of
           them is enough, and all of them still count. Both modes, in Write and Learn: case, extra spaces and sentence
           marks (. ! ? „ &quot;) don&apos;t count, nor does a space next to a dot or quote mark (&quot;z.B.&quot; is
           &quot;z. B.&quot;). Spelling, accents, hyphens, apostrophes and the space between two words do. What is in
           brackets may be left out, but if you type it, it has to be right.
-        </p>
+        </Foot>
+      </Section>
+
+      <Section tab="study" title="reviews">
+        <Row
+          label="Show cards to review"
+          find="due today spaced repetition"
+          hint="Above your sets. Learn works out by itself when a card should come back: after 1 day, then 6, then later and later while you get it right. Off only hides the list."
+        >
+          <Switch label="Show cards to review" on={s.dueReviews} onChange={(v) => patch({ dueReviews: v, dueHiddenOn: '' })} />
+        </Row>
       </Section>
 
       {!IS_WEB && (
-      <Section title="reminders">
+      <Section tab="study" title="reminders">
         <Row label="Remind me" hint="One notification, if you have not studied yet that day and cards are still to learn.">
           <Switch label="Remind me" on={s.reminders} onChange={(v) => patch({ reminders: v })} />
         </Row>
-        <Row label="At">
+        <Row label="At" find="reminder time">
           <input
             className="rt-input set-time"
             type="time"
@@ -407,8 +476,8 @@ export function SettingsScreen() {
       </Section>
       )}
 
-      <Section title="look">
-        <Row label="Theme">
+      <Section tab="general" title="look">
+        <Row label="Theme" find="light dark mode colour">
           <Choice
             label="Theme"
             value={s.theme}
@@ -423,7 +492,7 @@ export function SettingsScreen() {
         <Row label="Eye comfort" hint="Warmer colours, less blue light and softer contrast.">
           <Switch label="Eye comfort" on={s.eyeComfort} onChange={(v) => patch({ eyeComfort: v })} />
         </Row>
-        <Row label="Motion" hint="Calm keeps the flip and the marks, without celebrations or screens sliding.">
+        <Row label="Motion" find="animations" hint="Calm keeps the flip and the marks, without celebrations or screens sliding.">
           <Choice
             label="Motion"
             value={s.motion}
@@ -437,7 +506,7 @@ export function SettingsScreen() {
         </Row>
       </Section>
 
-      <Section id="ai" title="AI card generator">
+      <Section tab="ai" title="AI card generator">
         {!IS_WEB && (
           <Row label="Make cards with" hint="Your own OpenRouter key, or your Claude subscription through Claude Code on this computer.">
             <Choice
@@ -453,7 +522,9 @@ export function SettingsScreen() {
         )}
         {s.aiSource === 'claude' && !IS_WEB ? (
           <>
-            <ClaudePanel />
+            <Block find="claude code version account sign in login api settings environment">
+              <ClaudePanel />
+            </Block>
             <Row label="Model" hint="Sonnet is quick and enough for most material. Opus uses more of your Claude usage.">
               <Choice
                 label="Claude model"
@@ -468,7 +539,9 @@ export function SettingsScreen() {
           </>
         ) : (
         <>
-        <AiKeyPanel model={s.aiModel} />
+        <Block find="openrouter api key balance credits">
+          <AiKeyPanel model={s.aiModel} />
+        </Block>
         <Row label="Model" hint="Any OpenRouter model slug that reads images and answers in JSON.">
           <form
             className="set-model"
@@ -486,7 +559,7 @@ export function SettingsScreen() {
         </>
         )}
         {noteFor('ai')}
-        <p className="rt-small rt-ink-faint set-foot">
+        <Foot>
           {IS_WEB ? (
             <>
               The key is kept in this browser on this device and only ever sent to openrouter.ai, straight from this
@@ -503,10 +576,10 @@ export function SettingsScreen() {
               openrouter.ai. Nothing else leaves this computer.
             </>
           )}
-        </p>
+        </Foot>
       </Section>
 
-      <Section id="data" title="data">
+      <Section tab="data" title="data">
         <Row
           label="Import"
           hint="A Flashcards export file. Adds the sets; nothing is overwritten."
@@ -578,7 +651,7 @@ export function SettingsScreen() {
       </Section>
 
       {IS_WEB ? (
-        <Section id="updates" title="about">
+        <Section id="updates" tab="general" title="about">
           <Row
             label={`Version ${info?.version ?? ''}, web`}
             hint="Updates by itself: the newest version loads the next time you open it."
@@ -595,8 +668,8 @@ export function SettingsScreen() {
           </Row>
         </Section>
       ) : (
-      <Section id="updates" title="system">
-        <Row label="Start with the computer" hint="Starts quietly in the tray, so the hotkey always works.">
+      <Section id="updates" tab="general" title="system">
+        <Row label="Start with the computer" find="autostart login" hint="Starts quietly in the tray, so the hotkey always works.">
           <Switch label="Start with the computer" on={autostart === true} disabled={autostart === null} onChange={toggleAutostart} />
         </Row>
         <Row label="Check for updates" hint="Asks GitHub for the newest version twice a day. Nothing is downloaded until you press install.">
@@ -604,6 +677,7 @@ export function SettingsScreen() {
         </Row>
         <Row
           label={`Version ${info?.version ?? ''}`}
+          find="update install download"
           hint={
             update
               ? update.newer
@@ -657,6 +731,11 @@ export function SettingsScreen() {
         {noteFor('system')}
       </Section>
       )}
+      </div>
+      </Shown>
+      <p className="rt-empty set-none" role="status">
+        No setting found for “{query.trim()}”.
+      </p>
       {import.meta.env.DEV && (
         <p className="rt-small" style={{ marginTop: 24 }}>
           <Link href="/dev/motion">Motion lab</Link> (development build only)

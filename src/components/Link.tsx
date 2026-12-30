@@ -12,6 +12,8 @@ import { primeFor } from '@/lib/app/prime';
 
 type Props = Omit<AnchorHTMLAttributes<HTMLAnchorElement>, 'href'> & {
   href: string;
+  /** Takes the place of this screen in the history, as between the tabs of Settings. */
+  replace?: boolean;
   children?: ReactNode;
   prefetch?: boolean;
 };
@@ -26,7 +28,7 @@ export function navDirection(from: string, to: string): 'nav-forward' | 'nav-bac
   return depth(to) > depth(from) ? 'nav-forward' : 'nav-back';
 }
 
-export default function Link({ href, prefetch: _prefetch, onClick, ...rest }: Props) {
+export default function Link({ href, prefetch: _prefetch, onClick, replace, ...rest }: Props) {
   const navigate = useNavigate();
   const go = (e: MouseEvent<HTMLAnchorElement>) => {
     onClick?.(e);
@@ -38,9 +40,9 @@ export default function Link({ href, prefetch: _prefetch, onClick, ...rest }: Pr
     void primeFor(href).then(() =>
       startTransition(() => {
         addTransitionType(type);
-        navigate(href);
+        navigate(href, { replace });
       }),
     );
   };
-  return <RouterLink to={href} onClick={go} {...rest} />;
+  return <RouterLink to={href} replace={replace} onClick={go} {...rest} />;
 }

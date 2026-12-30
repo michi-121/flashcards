@@ -1,5 +1,7 @@
-// "Due today" above the sets: the cards whose next look, as worked out from how
-// well they went last time (lib/flashcards/sm2.ts), is today or overdue. A
+// "To review" above the sets: the cards whose next look, as worked out from how
+// well they went last time (lib/flashcards/sm2.ts), is today or overdue. Nobody
+// sets that date, so the panel says where it comes from, and it can be put
+// away for the day or for good (Settings, study). A
 // round goes set by set, as Learn asks with one set's cards around it; the end
 // of one leads on to the next. Not there when nothing is due.
 
@@ -8,6 +10,7 @@ import { useEffect, useState } from 'react';
 import Link from '@/components/Link';
 import { CountUp } from '@/components/motion/CountUp';
 import { fetchDueSets } from '@/lib/flashcards/client';
+import { useSettings } from '@/lib/app/settings';
 import { plural } from '@/lib/flashcards/format';
 import type { DueSetDTO } from '@/lib/flashcards/types';
 import { todayKey } from '@/lib/nutrition/day';
@@ -34,6 +37,8 @@ const NAMED = 4;
 
 export function DuePanel({ version }: { version: number }) {
   const sets = useDueSets(version);
+  const { settings, save } = useSettings();
+  if (!settings?.dueReviews || settings.dueHiddenOn === todayKey()) return null;
   if (!sets || sets.length === 0) return null;
   const cards = sets.reduce((n, s) => n + s.due, 0);
   const more = sets.length - NAMED;
@@ -44,12 +49,16 @@ export function DuePanel({ version }: { version: number }) {
         <span className="today__num">
           <CountUp value={cards} />
         </span>
-        <span className="today__label">{cards === 1 ? 'card' : 'cards'} due today</span>
+        <span className="today__label">{cards === 1 ? 'card' : 'cards'} to review</span>
       </div>
+      <p className="rt-small rt-ink-faint due__why">
+        Learn picks the day by itself: a card you get right comes back after 1 day, then 6, then later and later. One you
+        miss comes back the next day.
+      </p>
       <ul className="due__sets">
         {sets.slice(0, NAMED).map((s) => (
           <li key={s.id}>
-            <Link href={dueHref(s.id)} className="due__set" title={`${plural(s.due, 'card')} due in ${s.title}`}>
+            <Link href={dueHref(s.id)} className="due__set" title={`${plural(s.due, 'card')} to review in ${s.title}`}>
               <span className="due__name">{s.title}</span>
               <span className="due__count">{s.due}</span>
             </Link>
@@ -57,9 +66,19 @@ export function DuePanel({ version }: { version: number }) {
         ))}
         {more > 0 && <li className="rt-small rt-ink-faint">and {plural(more, 'more set')}</li>}
       </ul>
-      <Link href={dueHref(sets[0].id)} className="rt-btn rt-btn--primary due__go">
-        review
-      </Link>
+      <div className="due__go">
+        <button
+          type="button"
+          className="rt-btn rt-btn--sm"
+          title="Hides this until tomorrow. Settings → study turns it off for good."
+          onClick={() => void save({ ...settings, dueHiddenOn: todayKey() }).catch(() => {})}
+        >
+          not today
+        </button>
+        <Link href={dueHref(sets[0].id)} className="rt-btn rt-btn--sm rt-btn--primary">
+          review
+        </Link>
+      </div>
     </section>
   );
 }

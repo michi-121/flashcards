@@ -36,6 +36,10 @@ export type Settings = {
   answerCheck: AnswerCheckChoice;
   reminders: boolean;
   reminderTime: string;
+  /** Show the cards to review above the sets. */
+  dueReviews: boolean;
+  /** The day they were put away for with "not today"; "" when none. */
+  dueHiddenOn: string;
   theme: ThemeChoice;
   eyeComfort: boolean;
   motion: MotionChoice;

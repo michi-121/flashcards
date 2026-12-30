@@ -132,9 +132,10 @@
   margin-top: 8px;
 }
 
-/* ---------- due today ---------- */
+/* ---------- to review ---------- */
 .due {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 12px 22px;
   padding-bottom: 14px;
@@ -164,10 +165,15 @@
   font-size: 13px;
   color: var(--rt-ink);
   text-decoration: none;
-  transition: border-color 0.15s ease;
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease;
 }
+/* All three: a link's own hover (base.css) fills it with ink. */
 .rt-page.fc-page .due__set:hover {
   border-color: var(--rt-ink-faint);
+  background: var(--rt-panel-2);
+  color: var(--rt-ink);
 }
 .due__name {
   max-width: 180px;
@@ -180,12 +186,19 @@
   font-variant-numeric: tabular-nums;
 }
 .due__go {
+  display: flex;
   flex-shrink: 0;
+  gap: 8px;
+}
+/* Under the row, over its whole width. */
+.due > .due__why {
+  order: 4;
+  flex-basis: 100%;
+  /* A paragraph's own limit would let it squeeze into the row above. */
+  max-width: none;
+  margin: 0;
 }
 @media (max-width: 560px) {
-  .due {
-    flex-wrap: wrap;
-  }
   .due__sets {
     order: 3;
     flex-basis: 100%;
@@ -196,6 +209,99 @@
 }
 
 /* ---------- settings ---------- */
+.set-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 22px;
+  margin-top: 14px;
+  border-bottom: 1px solid var(--fc-line-strong);
+}
+.set-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  align-self: flex-end;
+  gap: 4px 22px;
+}
+.rt-page.fc-page a.set-tab {
+  position: relative;
+  margin-bottom: -1px;
+  padding: 6px 1px 10px;
+  border-bottom: none;
+  background: none;
+  color: var(--rt-ink-soft);
+  font-size: 14.5px;
+  font-weight: 500;
+  transition: color 0.15s ease;
+}
+.set-tab::first-letter {
+  text-transform: uppercase;
+}
+.rt-page.fc-page a.set-tab:hover {
+  color: var(--rt-ink);
+}
+.rt-page.fc-page a.set-tab.is-active {
+  color: var(--fc-accent);
+}
+.set-tab::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 2px;
+  background: var(--fc-accent);
+  scale: 0 1;
+  transition: scale 0.26s var(--ease-out);
+}
+.set-tab.is-active::after {
+  scale: 1 1;
+}
+/* Of what was looked for, only what was found. */
+.set-body.is-found > .set-section:not(:has(.set-row, .set-block)),
+.set-body.is-found .fc-news,
+.set-none {
+  display: none;
+}
+.set-body.is-found:not(:has(.set-row, .set-block)) + .set-none {
+  display: block;
+}
+
+/* ---------- finding by words (components/Find.tsx) ---------- */
+.fi {
+  position: relative;
+  flex: 0 1 260px;
+  min-width: 160px;
+  margin-bottom: 8px;
+}
+.fi > svg {
+  position: absolute;
+  z-index: 1;
+  top: 50%;
+  left: 11px;
+  translate: 0 -50%;
+  color: var(--rt-ink-faint);
+  pointer-events: none;
+}
+.rt-page.fc-page .fi__input {
+  width: 100%;
+  padding: 6px 34px;
+  font-size: 14px;
+}
+.fi__clear {
+  position: absolute;
+  inset: 0 4px 0 auto;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  border: none;
+  background: none;
+  color: var(--rt-ink-faint);
+  cursor: pointer;
+}
+.fi__clear:hover {
+  color: var(--rt-ink);
+}
+
 .set-section {
   scroll-margin-top: 12px;
 }

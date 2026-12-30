@@ -39,6 +39,10 @@ pub struct Settings {
     pub reminders: bool,
     /// "HH:MM", local time.
     pub reminder_time: String,
+    /// Show the cards to review above the sets.
+    pub due_reviews: bool,
+    /// The day ("2026-12-30") they were put away for with "not today".
+    pub due_hidden_on: String,
     // --- look ---
     /// "system" | "light" | "dark"
     pub theme: String,
@@ -107,6 +111,8 @@ impl Default for Settings {
             answer_check: "exact".into(),
             reminders: false,
             reminder_time: "18:00".into(),
+            due_reviews: true,
+            due_hidden_on: String::new(),
             theme: "system".into(),
             eye_comfort: false,
             motion: "full".into(),
@@ -140,6 +146,11 @@ fn valid_time(t: &str) -> bool {
         && b[2] == b':'
         && t[..2].parse::<u8>().map_or(false, |h| h < 24)
         && t[3..].parse::<u8>().map_or(false, |m| m < 60)
+}
+
+/// "2026-12-30", by its shape.
+fn is_day(d: &str) -> bool {
+    d.len() == 10 && d.bytes().enumerate().all(|(i, b)| if i == 4 || i == 7 { b == b'-' } else { b.is_ascii_digit() })
 }
 
 /// A global hotkey without a modifier would fire on every press of that key in
@@ -187,6 +198,9 @@ impl Settings {
         self.answer_check = one_of(&self.answer_check, &["exact", "easier"], "exact");
         if !valid_time(&self.reminder_time) {
             self.reminder_time = d.reminder_time;
+        }
+        if !is_day(&self.due_hidden_on) {
+            self.due_hidden_on = String::new();
         }
         self.theme = one_of(&self.theme, &["system", "light", "dark"], "system");
         self.motion = one_of(&self.motion, &["full", "calm", "off"], "full");
@@ -329,6 +343,16 @@ pub fn store(app: &AppHandle, settings: &Settings) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn reviews_show_until_put_away_for_a_day() {
+        let old: Settings = serde_json::from_str("{}").unwrap();
+        assert!(old.due_reviews && old.due_hidden_on.is_empty());
+        let day = |d: &str| Settings { due_hidden_on: d.into(), ..Settings::default() }.sanitized().due_hidden_on;
+        assert_eq!(day("2026-12-30"), "2026-12-30");
+        assert_eq!(day("today"), "");
+        assert_eq!(day("2026-12-3x"), "");
+    }
 
     #[test]
     fn out_of_range_values_are_pulled_back() {
