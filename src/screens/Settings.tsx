@@ -8,6 +8,7 @@ import { useLocation } from 'react-router';
 import Link from '@/components/Link';
 import { ask } from '@/components/Dialogs';
 import { AiKeyPanel } from '@/components/flashcards/AiKeyPanel';
+import { ClaudePanel } from '@/components/flashcards/ClaudePanel';
 import { IconChevronLeft } from '@/components/flashcards/FlashcardIcons';
 import { latestUpdate, onUpdate } from '@/lib/app/background';
 import { UpdateNotes } from '@/components/WhatsNew';
@@ -437,6 +438,36 @@ export function SettingsScreen() {
       </Section>
 
       <Section id="ai" title="AI card generator">
+        {!IS_WEB && (
+          <Row label="Make cards with" hint="Your own OpenRouter key, or your Claude subscription through Claude Code on this computer.">
+            <Choice
+              label="Make cards with"
+              value={s.aiSource}
+              onChange={(v) => patch({ aiSource: v }, 'ai')}
+              options={[
+                ['openrouter', 'OpenRouter'],
+                ['claude', 'Claude Code'],
+              ]}
+            />
+          </Row>
+        )}
+        {s.aiSource === 'claude' && !IS_WEB ? (
+          <>
+            <ClaudePanel />
+            <Row label="Model" hint="Sonnet is quick and enough for most material. Opus uses more of your Claude usage.">
+              <Choice
+                label="Claude model"
+                value={s.claudeModel}
+                onChange={(v) => patch({ claudeModel: v }, 'ai')}
+                options={[
+                  ['sonnet', 'sonnet'],
+                  ['opus', 'opus'],
+                ]}
+              />
+            </Row>
+          </>
+        ) : (
+        <>
         <AiKeyPanel model={s.aiModel} />
         <Row label="Model" hint="Any OpenRouter model slug that reads images and answers in JSON.">
           <form
@@ -452,12 +483,19 @@ export function SettingsScreen() {
             </button>
           </form>
         </Row>
+        </>
+        )}
         {noteFor('ai')}
         <p className="rt-small rt-ink-faint set-foot">
           {IS_WEB ? (
             <>
               The key is kept in this browser on this device and only ever sent to openrouter.ai, straight from this
               page. Nothing else leaves this browser.
+            </>
+          ) : s.aiSource === 'claude' ? (
+            <>
+              Claude Code gets only the text and screenshots you put in the generator, no tools and none of your files.
+              An OpenRouter key you saved stays stored and is not used.
             </>
           ) : (
             <>

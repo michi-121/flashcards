@@ -40,6 +40,12 @@ windows-registry = "0.6"
 # A test as a PDF (save_pdf in lib.rs): WebView2's PrintToPdf. Same versions as wry's.
 webview2-com = "0.39"
 windows-core = "0.62"
+# Ends Claude Code with everything it started (claude.rs).
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Security", "Win32_System_JobObjects", "Win32_System_Threading", "Win32_System_Diagnostics_ToolHelp"] }
+
+[target.'cfg(unix)'.dependencies]
+# The same with a process group.
+libc = "0.2"
 
 [profile.release]
 codegen-units = 1

@@ -22,6 +22,9 @@ export type AnswerCheckChoice = 'exact' | 'easier';
 export type MotionChoice = 'full' | 'calm' | 'off';
 export type OverlayMode = 'cards' | 'write' | 'learn' | 'test';
 
+export type AiSource = 'openrouter' | 'claude';
+export type ClaudeModel = 'sonnet' | 'opus';
+
 export type Settings = {
   hotkey: string;
   overlayRound: number;
@@ -38,7 +41,13 @@ export type Settings = {
   motion: MotionChoice;
   autoBackup: boolean;
   backupsKept: number;
+  /** Who makes the cards: OpenRouter with the user's key, or their Claude Code. */
+  aiSource: AiSource;
+  /** The OpenRouter model. */
   aiModel: string;
+  claudeModel: ClaudeModel;
+  /** Whether Claude Code may use API settings found on this computer; null until chosen. */
+  useEnvSignIn: boolean | null;
   checkUpdates: boolean;
   /** Start with the computer; null until the app has read it from the OS. */
   autostart: boolean | null;
@@ -126,6 +135,31 @@ export const aiClearKey = () => call<KeyStatus>('ai_clear_key');
 export type AiReply = { status: number; body: string };
 export const aiRequest = (endpoint: 'chat' | 'key' | 'credits', body?: unknown) =>
   call<AiReply>('ai_request', { endpoint, body: body ?? null });
+
+/** Claude Code on this computer (claude.rs). */
+export type ClaudeStatus = {
+  path: string | null;
+  version: string | null;
+  /** Found, is Claude Code, and new enough. */
+  usable: boolean;
+  /** null when it could not be asked. */
+  signedIn: boolean | null;
+  /** "claude.ai" for a subscription, "api_key" and others. */
+  authMethod: string | null;
+  plan: string | null;
+  /** Names of the API settings found in the environment. */
+  envNames: string[];
+  problem: string | null;
+};
+export const claudeStatus = () => call<ClaudeStatus>('claude_status');
+export type ClaudeQuestion = { system: string; text: string; images: { mimeType: string; base64: string }[] };
+export type ClaudeAnswer = {
+  text: string;
+  model: string | null;
+  inputTokens: number | null;
+  outputTokens: number | null;
+};
+export const claudeAsk = (question: ClaudeQuestion) => call<ClaudeAnswer>('claude_ask', { question });
 
 /** YYYYMMDD-HHMMSS in local time, for backup file names. */
 export function stampNow(d = new Date()): string {

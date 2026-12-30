@@ -4,7 +4,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { ApiError, errorMessage, generateCards } from '@/lib/flashcards/client';
 import { plural } from '@/lib/flashcards/format';
 import { preparePhoto } from '@/lib/image';
-import type { AiKeyStatus, AiUsage, KeySource } from '@/lib/openrouter/types';
+import type { AiKeyStatus, AiUsage, BilledTo } from '@/lib/openrouter/types';
 import { formatUsd } from '@/lib/openrouter/format';
 import {
   AI_LIMITS,
@@ -14,9 +14,12 @@ import {
   type GenerateResult,
   type GeneratedCard,
 } from '@/lib/flashcards/types';
+import type { AiSource } from '@/lib/app/native';
 import { IS_WEB } from '@/lib/app/platform';
+import { useSettings } from '@/lib/app/settings';
 import { AiKeyPanel, effectiveBalance } from './AiKeyPanel';
 import { AiReceipt } from './AiReceipt';
+import { ClaudePanel } from './ClaudePanel';
 import { IconClose, IconPlus } from './FlashcardIcons';
 
 /**
@@ -38,7 +41,7 @@ type Shot = { key: string; blob: Blob; url: string };
 export type GeneratedReceipt = {
   model: string | null;
   usage: AiUsage | null;
-  billedTo: KeySource | null;
+  billedTo: BilledTo | null;
 };
 
 type Phase =
@@ -67,7 +70,11 @@ export function GeneratePanel({
   onClose: () => void;
 }) {
   const uid = useId();
+  const { settings, save } = useSettings();
+  const source: AiSource = IS_WEB ? 'openrouter' : (settings?.aiSource ?? 'openrouter');
   const [keyStatus, setKeyStatus] = useState<AiKeyStatus | null>(null);
+  /** How Claude Code is signed in, once it can be used. */
+  const [claudeAccount, setClaudeAccount] = useState<string | null>(null);
   const [shots, setShots] = useState<Shot[]>([]);
   const [text, setText] = useState('');
   const [focus, setFocus] = useState('');
@@ -131,7 +138,8 @@ export function GeneratePanel({
   // processor carries both, and there the text is what was meant.
   const addFilesRef = useRef(addFiles);
   addFilesRef.current = addFiles;
-  const acceptingPaste = phase.kind === 'input' && keyStatus !== null && keyStatus.source !== 'none';
+  const ready = source === 'claude' ? claudeAccount !== null : keyStatus !== null && keyStatus.source !== 'none';
+  const acceptingPaste = phase.kind === 'input' && ready;
   useEffect(() => {
     if (!acceptingPaste) return;
     function onPaste(e: ClipboardEvent) {
@@ -181,9 +189,23 @@ export function GeneratePanel({
         setErrorReceipt({
           model: typeof err.body.model === 'string' ? err.body.model : null,
           usage: (err.body.usage as AiUsage | null | undefined) ?? null,
-          billedTo: (err.body.billedTo as KeySource | undefined) ?? null,
+          billedTo: (err.body.billedTo as BilledTo | undefined) ?? null,
         });
       }
+    }
+  }
+
+  async function use(aiSource: AiSource) {
+    if (!settings) return;
+    // Whatever is chosen has to say again that it is ready.
+    setKeyStatus(null);
+    setClaudeAccount(null);
+    setError(null);
+    setErrorReceipt(null);
+    try {
+      await save({ ...settings, aiSource });
+    } catch (err) {
+      setError(errorMessage(err, 'Could not save that.'));
     }
   }
 
@@ -218,24 +240,61 @@ export function GeneratePanel({
       </div>
 
       {/* Mounted throughout: it reads the key status the rest of the panel keys off. */}
+      {source === 'claude' ? (
+        <div hidden={claudeAccount !== null}>
+          <p className="rt-small fc-generate__nokey">
+            Cards are made by Claude Code on this computer, with your own Claude sign-in.
+          </p>
+          <ClaudePanel onReady={setClaudeAccount} />
+          <button type="button" className="rt-linkbtn fc-generate__other" onClick={() => void use('openrouter')}>
+            use an OpenRouter key instead
+          </button>
+        </div>
+      ) : (
       <div hidden={!noKey}>
+        {!IS_WEB && (
+          <div className="fc-generate__claude">
+            <p className="rt-small">
+              Have a Claude subscription? Claude Code on this computer can make the cards, without a key.
+            </p>
+            <button type="button" className="rt-btn rt-btn--sm" onClick={() => void use('claude')}>
+              use Claude Code
+            </button>
+          </div>
+        )}
         <p className="rt-small fc-generate__nokey">
           Generating cards runs on your own OpenRouter key, so the cost lands on your account. Add
           one to start{IS_WEB ? '.' : ' — it is saved for the food log too.'}
         </p>
         <AiKeyPanel model={model} onStatus={setKeyStatus} intro={false} />
       </div>
+      )}
 
-      {keyStatus === null && (
+      {/* Shown above the inputs once ready, and here while they aren't there. */}
+      {!ready && error && (
+        <div className="rt-note rt-note--err" role="alert">
+          {error}
+        </div>
+      )}
+
+      {source === 'openrouter' && keyStatus === null && (
         <div className="fc-skel" style={{ height: 120 }} aria-busy="true" aria-label="Loading" />
       )}
 
-      {keyStatus !== null && !noKey && phase.kind !== 'review' && (
+      {ready && phase.kind !== 'review' && (
         <>
           <div className="rt-small fc-generate__billing">
-            <code className="rt-mono">{model}</code> ·{' '}
-            {keyStatus.source === 'user' ? `your key ····${keyStatus.hint}` : 'site key'}
-            {left !== null && ` · ${formatUsd(left)} left`}
+            {source === 'claude' ? (
+              <>
+                <code className="rt-mono">Claude {settings?.claudeModel}</code> · Claude Code, {claudeAccount}
+              </>
+            ) : (
+              <>
+                <code className="rt-mono">{model}</code> ·{' '}
+                {keyStatus?.source === 'user' ? `your key ····${keyStatus.hint}` : 'site key'}
+                {left !== null && ` · ${formatUsd(left)} left`}
+              </>
+            )}
           </div>
 
           <div

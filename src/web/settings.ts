@@ -28,7 +28,11 @@ export const DEFAULTS: Settings = {
   // No backups folder, no updater and no login item in a browser.
   autoBackup: false,
   backupsKept: 7,
+  // Claude Code runs on a computer, not in a browser.
+  aiSource: 'openrouter',
   aiModel: DEFAULT_MODEL,
+  claudeModel: 'sonnet',
+  useEnvSignIn: null,
   checkUpdates: false,
   autostart: false,
   overlaySet: null,

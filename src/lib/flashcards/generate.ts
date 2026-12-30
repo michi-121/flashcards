@@ -1,4 +1,4 @@
-// Study material → flashcards, via OpenRouter.
+// Study material → flashcards, via OpenRouter or the user's own Claude Code.
 //
 // Nothing generated here is saved. The cards come back to the editor as
 // ordinary rows, to be read and corrected before they become a set — a model's
@@ -6,7 +6,9 @@
 
 import { z } from 'zod';
 
-import { AiError, chatJson, type ChatPart } from '@/lib/openrouter/chat';
+import { claudeJson } from '@/lib/claude/chat';
+import { AiError, chatJson, type ChatJsonResult, type ChatPart } from '@/lib/openrouter/chat';
+import type { BilledTo } from '@/lib/openrouter/types';
 import { ApiError } from '@/lib/store/errors';
 import {
   AI_LIMITS,
@@ -162,6 +164,9 @@ export function normalizeReply(raw: unknown, count: GenerateCount): {
   return { title: title || null, cards };
 }
 
+/** Who makes the cards. Claude Code's model is Rust's to pass on. */
+export type Maker = { source: 'openrouter'; model: string } | { source: 'claude' };
+
 const ACCEPTED = new Set(['image/jpeg', 'image/png', 'image/webp']);
 
 async function toBase64(blob: Blob): Promise<string> {
@@ -179,7 +184,7 @@ async function toBase64(blob: Blob): Promise<string> {
  */
 export async function generateCards(
   request: { images: Blob[]; text: string; focus: string; count: GenerateCount },
-  model: string,
+  maker: Maker,
 ): Promise<GenerateResult> {
   const { images } = request;
   if (images.length > AI_LIMITS.images) {
@@ -213,8 +218,10 @@ export async function generateCards(
     count: request.count,
   };
 
+  const userText = buildUserText({ ...input, imageCount: input.images.length });
+  const billedTo: BilledTo = maker.source === 'claude' ? 'claude' : 'user';
   const user: ChatPart[] = [
-    { type: 'text', text: buildUserText({ ...input, imageCount: input.images.length }) },
+    { type: 'text', text: userText },
     ...input.images.map(
       (image): ChatPart => ({
         type: 'image_url',
@@ -228,15 +235,18 @@ export async function generateCards(
   const maxTokens = 2000 + targetCount(input.count) * 150;
 
   try {
-    const result = await chatJson({
-      model,
-      system: SYSTEM_PROMPT,
-      user,
-      maxTokens,
-      schema: { name: 'flashcards', schema: RESPONSE_SCHEMA },
-      temperature: 0.2,
-      reasoningEffort: 'low',
-    });
+    const result: ChatJsonResult =
+      maker.source === 'claude'
+        ? await claudeJson({ system: SYSTEM_PROMPT, text: userText, images: input.images })
+        : await chatJson({
+            model: maker.model,
+            system: SYSTEM_PROMPT,
+            user,
+            maxTokens,
+            schema: { name: 'flashcards', schema: RESPONSE_SCHEMA },
+            temperature: 0.2,
+            reasoningEffort: 'low',
+          });
     let reply;
     try {
       reply = normalizeReply(result.json, input.count);
@@ -250,13 +260,22 @@ export async function generateCards(
           ? "Couldn't find anything to make cards from in that material."
           : "Couldn't find anything to make cards from in that text.",
         422,
-        { model: result.model, billedTo: 'user', usage: result.usage },
+        { model: result.model, billedTo, usage: result.usage },
       );
     }
-    return { ...reply, model: result.model, usage: result.usage, billedTo: 'user' };
+    return { ...reply, model: result.model, usage: result.usage, billedTo };
   } catch (err) {
     if (err instanceof AiError) {
-      throw new ApiError(err.message, err.status, { billedTo: 'user', usage: err.usage, model });
+      throw new ApiError(
+        err.message,
+        err.status,
+        // Claude Code that never answered took nothing worth a receipt.
+        maker.source === 'claude'
+          ? err.usage
+            ? { billedTo, usage: err.usage }
+            : {}
+          : { billedTo, usage: err.usage, model: maker.model },
+      );
     }
     throw err;
   }

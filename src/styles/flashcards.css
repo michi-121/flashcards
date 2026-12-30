@@ -1478,6 +1478,24 @@
   color: var(--rt-teal);
 }
 
+/* The other way to make cards, offered above the key form. */
+.fc-generate__claude {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 14px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--fc-line);
+}
+.set-row + .fc-keypanel {
+  margin-top: 14px;
+}
+.fc-generate__other {
+  margin-top: 12px;
+}
+
 /* What a call cost — quiet, tabular, never the first thing read. */
 .fc-receipt {
   margin-top: 4px;

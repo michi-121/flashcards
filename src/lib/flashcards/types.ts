@@ -1,6 +1,6 @@
 // Shapes shared by the local store (lib/store) and the screens.
 
-import type { AiUsage, KeySource } from '@/lib/openrouter/types';
+import type { AiUsage, BilledTo } from '@/lib/openrouter/types';
 
 export type CardDTO = {
   id: number;
@@ -121,6 +121,6 @@ export type GenerateResult = {
   title: string | null;
   cards: GeneratedCard[];
   model: string;
-  billedTo: Exclude<KeySource, 'none'>;
+  billedTo: BilledTo;
   usage: AiUsage | null;
 };

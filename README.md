@@ -20,7 +20,9 @@ move them with export and import.
   from there, and the other way round. <kbd>+</kbd> adds a card; <kbd>Esc</kbd>
   hides it.
 - **Study modes.** Flashcards, Write, Learn, the set editor,
-  importing a pasted list, folders, and AI generation from screenshots or text.
+  importing a pasted list, folders, and AI generation from screenshots or text
+  (with your own OpenRouter key, or your Claude subscription through
+  [Claude Code](https://claude.com/claude-code) on the same computer).
 - **No day cycle.** Cards go new → learning → learned (two right in a row),
   whenever you answer. The sets page shows those counts and your day streak.
 - **Settings.** Cards per round, new cards per round, which side shows first,
@@ -35,6 +37,9 @@ move them with export and import.
 - The OpenRouter key (optional, used only for AI generation) is stored in
   Windows Credential Manager or the macOS Keychain. The UI never reads it back,
   and Rust only sends it to `openrouter.ai`.
+- With Claude Code chosen instead, the app starts the `claude` command you
+  installed, with your sign-in. It gets the text and screenshots you put in the
+  generator, no tools and no access to your files.
 - The app loads no remote pages. A strict content security policy is set,
   navigation away from the app is blocked, and links open in your browser only
   for an allow-list of hosts.

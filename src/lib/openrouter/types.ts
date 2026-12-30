@@ -4,6 +4,9 @@
 
 export type KeySource = 'user' | 'server' | 'none';
 
+/** Who paid for an answer; "claude" is the user's own Claude Code. */
+export type BilledTo = Exclude<KeySource, 'none'> | 'claude';
+
 /** OpenRouter balance, as far as their API will tell us. Every field optional. */
 export type AccountStatus = {
   remaining: number | null;

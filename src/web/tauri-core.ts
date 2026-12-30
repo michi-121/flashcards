@@ -74,6 +74,8 @@ const COMMANDS: Record<string, (args: Args) => Promise<unknown>> = {
   ai_set_key: (a) => ai.setKey(String(a.key)),
   ai_clear_key: () => ai.clearKey(),
   ai_request: (a) => ai.request(String(a.endpoint), a.body),
+  claude_status: notHere('Claude Code'),
+  claude_ask: notHere('Claude Code'),
 
   suspend_hotkey: nothing,
   resume_hotkey: nothing,

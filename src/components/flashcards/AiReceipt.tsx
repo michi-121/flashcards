@@ -1,5 +1,5 @@
 import { formatUsd } from '@/lib/openrouter/format';
-import type { AiUsage, KeySource } from '@/lib/openrouter/types';
+import type { AiUsage, BilledTo } from '@/lib/openrouter/types';
 
 /**
  * Which model answered, what that answer cost, and whose credit paid for it.
@@ -14,12 +14,15 @@ export function AiReceipt({
 }: {
   model: string | null;
   usage: AiUsage | null;
-  billedTo: KeySource | null;
+  billedTo: BilledTo | null;
 }) {
   const parts: string[] = [];
   if (model) parts.push(model);
 
-  if (usage?.isByok) {
+  if (billedTo === 'claude') {
+    // Runs on the user's own Claude sign-in, which has no price per answer.
+    parts.push('Claude Code');
+  } else if (usage?.isByok) {
     // Ran on the user's own upstream provider key — OpenRouter charged
     // nothing, and "$0" would read as free rather than billed elsewhere.
     parts.push('billed on your own provider key');

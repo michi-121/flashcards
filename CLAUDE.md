@@ -2,7 +2,8 @@
 
 Tauri v2 desktop app for Windows and macOS, standalone: flashcards on a local
 SQLite store, plus a hotkey study overlay. No website: it talks only to GitHub
-(update check) and OpenRouter (AI, with the user's key). Sibling apps with the
+(update check) and OpenRouter (AI, with the user's key), or starts the user's own
+Claude Code for the AI instead. Sibling apps with the
 same shape: `C:\dev\dash`, `C:\dev\lingo`. The same screens also build as a
 browser app (see "Web version"), separate from the desktop app.
 
@@ -20,6 +21,7 @@ browser app (see "Web version"), separate from the desktop app.
 - `src-tauri/src/lib.rs` — windows (built in Rust with a navigation guard), tray, hotkey, every command.
 - `src-tauri/src/db.rs` — the one SQLite connection; `db_select` / `db_batch` (a batch = one transaction, `{"$lastId": k}` params). Schema in `src-tauri/schema/*.sql`.
 - `src-tauri/src/ai.rs` — OpenRouter key in the OS credential store; fixed endpoints only.
+- `src-tauri/src/claude.rs` — the user's own Claude Code instead of a key (Settings → AI, `aiSource`). Same process code as Prep's `claude.rs` (reasons for every flag: `C:\dev\prep\docs\RUNNER.md`); change both. No tools, an empty folder, no user text in arguments; images go in as `--input-format stream-json` on stdin. `ANTHROPIC_*` settings in the environment are used only once the user has chosen (`useEnvSignIn`). Not in the web version.
 - `src/lib/store/` — what the web API routes did (`repo.ts`), export/import (`transfer.ts`).
 - `src/lib/flashcards/client.ts` — what the screens call, backed by the store.
 - `src/screens/`, `src/components/flashcards/` — the study screens.

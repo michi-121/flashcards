@@ -397,8 +397,8 @@ export type GenerateRequest = {
 };
 
 export async function generateCards(input: GenerateRequest): Promise<GenerateResult> {
-  const { aiModel } = await getSettings();
-  return runGenerate(input, aiModel);
+  const { aiSource, aiModel } = await getSettings();
+  return runGenerate(input, aiSource === 'claude' ? { source: 'claude' } : { source: 'openrouter', model: aiModel });
 }
 
 // The key goes to the OS credential store through Rust and never comes back:

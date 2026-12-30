@@ -2,6 +2,7 @@
 //! may call. The UI is local-only; nothing here loads remote content.
 
 mod ai;
+mod claude;
 mod db;
 mod settings;
 
@@ -36,7 +37,7 @@ const LATEST_RELEASE: &str = "https://api.github.com/repos/michi-121/flashcards/
 const RECENT_RELEASES: &str = "https://api.github.com/repos/michi-121/flashcards/releases?per_page=20";
 /// Hosts a link in the UI may open in the default browser. Everything else is
 /// refused, and the webviews themselves never navigate away from the app.
-const LINK_HOSTS: &[&str] = &["openrouter.ai", "github.com"];
+const LINK_HOSTS: &[&str] = &["openrouter.ai", "github.com", "claude.com"];
 const MAX_IMPORT_BYTES: u64 = 50 * 1024 * 1024;
 
 struct AppState {
@@ -1095,6 +1096,30 @@ async fn ai_request(
     ai::send(&http, &key, endpoint, body).await
 }
 
+/// Whether Claude Code is on this computer and signed in. Uses no tokens.
+#[tauri::command]
+async fn claude_status(app: AppHandle, window: WebviewWindow) -> Result<claude::Status, String> {
+    main_only(&window)?;
+    let use_env = app.state::<AppState>().settings.lock().unwrap().use_env_sign_in;
+    tauri::async_runtime::spawn_blocking(move || claude::status(use_env)).await.map_err(|e| e.to_string())
+}
+
+/// One answer from the user's own Claude Code. The UI sends the texts and the
+/// images, never a program, a path or a flag.
+#[tauri::command]
+async fn claude_ask(app: AppHandle, window: WebviewWindow, question: claude::Question) -> Result<claude::Answer, String> {
+    main_only(&window)?;
+    let work = app.path().app_cache_dir().map_err(|e| e.to_string())?.join("claude");
+    let (model, use_env) = {
+        let state = app.state::<AppState>();
+        let settings = state.settings.lock().unwrap();
+        (settings.claude_model.clone(), settings.use_env_sign_in)
+    };
+    tauri::async_runtime::spawn_blocking(move || claude::ask(&work, &model, use_env, &question))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
 // ---- start with the computer ----------------------------------------------
 
 /// Whether the app's login item exists at all, on or off. Windows keeps "off
@@ -1202,7 +1227,9 @@ pub fn run() {
             ai_key_status,
             ai_set_key,
             ai_clear_key,
-            ai_request
+            ai_request,
+            claude_status,
+            claude_ask
         ])
         .on_window_event(|window, event| match event {
             WindowEvent::Focused(false) if window.label() == OVERLAY => {

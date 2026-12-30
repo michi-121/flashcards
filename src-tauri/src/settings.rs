@@ -50,7 +50,16 @@ pub struct Settings {
     pub auto_backup: bool,
     pub backups_kept: u32,
     // --- AI ---
+    /// "openrouter" | "claude": who makes the cards. Claude is the user's own
+    /// Claude Code on this computer (claude.rs).
+    pub ai_source: String,
+    /// The OpenRouter model.
     pub ai_model: String,
+    /// One of claude::MODELS.
+    pub claude_model: String,
+    /// Whether Claude Code may use the API settings found in the environment,
+    /// which can cost money. None until the user has chosen.
+    pub use_env_sign_in: Option<bool>,
     // --- system ---
     pub check_updates: bool,
     /// Start with the computer. Kept here as well as in the OS, because
@@ -103,7 +112,10 @@ impl Default for Settings {
             motion: "full".into(),
             auto_backup: true,
             backups_kept: 7,
+            ai_source: "openrouter".into(),
             ai_model: DEFAULT_MODEL.into(),
+            claude_model: "sonnet".into(),
+            use_env_sign_in: None,
             check_updates: true,
             autostart: None,
             overlay_set: None,
@@ -179,6 +191,8 @@ impl Settings {
         self.theme = one_of(&self.theme, &["system", "light", "dark"], "system");
         self.motion = one_of(&self.motion, &["full", "calm", "off"], "full");
         self.backups_kept = self.backups_kept.clamp(1, 90);
+        self.ai_source = one_of(&self.ai_source, &["openrouter", "claude"], "openrouter");
+        self.claude_model = one_of(&self.claude_model, crate::claude::MODELS, "sonnet");
         self.ai_model = self.ai_model.trim().to_string();
         if !valid_model(&self.ai_model) {
             self.ai_model = d.ai_model;
@@ -326,6 +340,8 @@ mod tests {
             overlay_size: "huge".into(),
             answer_check: "lenient".into(),
             ai_model: "rm -rf /".into(),
+            ai_source: "someone".into(),
+            claude_model: "--help".into(),
             hotkey: "   ".into(),
             motion: "wobbly".into(),
             ..Settings::default()
@@ -340,6 +356,7 @@ mod tests {
         assert_eq!(s.overlay_size, "normal");
         assert_eq!(s.answer_check, "exact");
         assert_eq!(s.ai_model, DEFAULT_MODEL);
+        assert_eq!((s.ai_source.as_str(), s.claude_model.as_str()), ("openrouter", "sonnet"));
         assert_eq!(s.hotkey, DEFAULT_HOTKEY);
         assert_eq!(s.motion, "full");
         assert_eq!(Settings { motion: "calm".into(), ..Settings::default() }.sanitized().motion, "calm");
