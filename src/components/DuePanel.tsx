@@ -52,8 +52,9 @@ export function DuePanel({ version }: { version: number }) {
         <span className="today__label">{cards === 1 ? 'card' : 'cards'} to review</span>
       </div>
       <p className="rt-small rt-ink-faint due__why">
-        Learn picks the day by itself: a card you get right comes back after 1 day, then 6, then later and later. One you
-        miss comes back the next day.
+        Cards you have already practised, up for a repeat so that you don&apos;t forget them. Learn picks the day by
+        itself: a card you get right comes back after 1 day, then 6, then later and later. One you miss comes back the
+        next day.
       </p>
       <ul className="due__sets">
         {sets.slice(0, NAMED).map((s) => (
@@ -70,10 +71,18 @@ export function DuePanel({ version }: { version: number }) {
         <button
           type="button"
           className="rt-btn rt-btn--sm"
-          title="Hides this until tomorrow. Settings → study turns it off for good."
+          title="Hides this until tomorrow"
           onClick={() => void save({ ...settings, dueHiddenOn: todayKey() }).catch(() => {})}
         >
           not today
+        </button>
+        <button
+          type="button"
+          className="rt-btn rt-btn--sm"
+          title="Hides this for good. Settings → study brings it back."
+          onClick={() => void save({ ...settings, dueReviews: false }).catch(() => {})}
+        >
+          turn off
         </button>
         <Link href={dueHref(sets[0].id)} className="rt-btn rt-btn--sm rt-btn--primary">
           review

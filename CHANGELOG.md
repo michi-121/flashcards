@@ -2,6 +2,12 @@
 
 All notable changes to Flashcards (desktop). Versions match the GitHub releases.
 
+## [2.3.1] — 2026-12-31
+### Changed
+- The cards to review say what they are, and "Turn off" beside "Not today" hides them for good. Settings → Study brings them back.
+### Fixed
+- The app's icon is gone from the title bar, as it was meant to be.
+
 ## [2.3.0] — 2026-12-30
 ### Added
 - "Not today" hides the cards to review until tomorrow; a switch in Settings → Study hides them for good.
