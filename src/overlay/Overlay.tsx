@@ -440,7 +440,7 @@ function OverlayFrame() {
             page under them stays where it is. The "⋯" one is always mounted
             (hidden when closed): the screens put their own controls in it. */}
         {menu === 'set' && (
-          <div className="ov__pop ov__pop--set" role="menu" aria-label="Sets">
+          <div className="fx-drop ov__pop ov__pop--set" role="menu" aria-label="Sets">
             {groupByFolder(sets ?? []).map((g) => (
               <div key={g.folder ?? ' loose'} className="ov__popgroup">
                 {g.folder !== null && <div className="ov__poplabel">{g.folder}</div>}
@@ -465,7 +465,7 @@ function OverlayFrame() {
             ))}
           </div>
         )}
-        <div className="ov__pop ov__pop--more" role="menu" aria-label="More" hidden={menu !== 'more'}>
+        <div className="fx-drop ov__pop ov__pop--more" role="menu" aria-label="More" hidden={menu !== 'more'}>
           <div className="ov__popslot" ref={setMoreSlot} />
           <button
             type="button"

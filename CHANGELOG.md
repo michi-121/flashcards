@@ -2,6 +2,12 @@
 
 All notable changes to Flashcards (desktop). Versions match the GitHub releases.
 
+## [2.4.0] — 2026-12-31
+### Added
+- Settings has the release history beside the update check: every version so far, each opening to what it brought.
+### Fixed
+- Lists that drop down from a button unroll with their words standing still. Before, the words slid down, or up on closing, and looked bolder for a moment.
+
 ## [2.3.2] — 2026-12-31
 ### Changed
 - Every dropdown opens in the app's own look, with your folders as headings, also in the overlay. So do the folder suggestions and the reminder time.

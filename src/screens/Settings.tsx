@@ -11,7 +11,7 @@ import { AiKeyPanel } from '@/components/flashcards/AiKeyPanel';
 import { ClaudePanel } from '@/components/flashcards/ClaudePanel';
 import { IconChevronLeft } from '@/components/flashcards/FlashcardIcons';
 import { latestUpdate, onUpdate } from '@/lib/app/background';
-import { UpdateNotes } from '@/components/WhatsNew';
+import { ReleaseHistory, UpdateNotes } from '@/components/WhatsNew';
 import { parseGroups } from '@/lib/app/changelog';
 import { listen } from '@tauri-apps/api/event';
 import { announceDataChange } from '@/lib/app/events';
@@ -683,6 +683,9 @@ export function SettingsScreen() {
               get it
             </a>
           </Row>
+          <Block find="release history changelog what's new older versions">
+            <ReleaseHistory version={info?.version ?? ''} />
+          </Block>
         </Section>
       ) : (
       <Section id="updates" tab="general" title="system">
@@ -745,6 +748,9 @@ export function SettingsScreen() {
           </div>
         )}
         {noteFor('update')}
+        <Block find="release history changelog what's new older versions">
+          <ReleaseHistory version={info?.version ?? ''} />
+        </Block>
         {noteFor('system')}
       </Section>
       )}

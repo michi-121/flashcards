@@ -246,13 +246,6 @@ html.overlay body {
 /* ---------- the header's menus ----------
    Small popovers under the header's right end. They float over the study
    screen, so nothing under them moves; they never reach past the window. */
-@keyframes ov-pop {
-  from {
-    opacity: 0;
-    translate: 0 -4px;
-    scale: 0.98;
-  }
-}
 .ov__pop {
   position: absolute;
   z-index: 20;
@@ -270,8 +263,6 @@ html.overlay body {
   border-radius: 10px;
   background: var(--rt-panel);
   box-shadow: var(--lift-hi);
-  transform-origin: top right;
-  animation: ov-pop 0.16s var(--ease-out) both;
 }
 .ov__pop[hidden] {
   display: none;

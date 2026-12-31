@@ -2454,6 +2454,31 @@
   box-shadow: none;
   background: var(--rt-panel-2);
 }
+/* The release history in Settings: part of its panel, not a card on it. */
+.fc-page .set-body .set-block > .fc-news--all {
+  display: flex;
+  gap: 8px;
+  border: none;
+  border-radius: 0;
+  background: none;
+  padding: 8px 0 0;
+  box-shadow: none;
+  animation: none;
+}
+.fc-news__scroll {
+  max-height: 300px;
+  overflow-y: auto;
+  padding-right: 6px;
+}
+.fc-news__here {
+  border-radius: 999px;
+  background: var(--fc-accent-soft);
+  padding: 0 8px;
+  color: var(--fc-accent);
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 20px;
+}
 .fc-news__foot {
   margin: 0;
 }
