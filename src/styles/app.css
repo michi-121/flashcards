@@ -337,8 +337,13 @@
   width: 84px;
   text-align: right;
 }
-.set-time {
-  width: 120px;
+.set-times {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.rt-page.fc-page .set-time {
+  width: 76px;
 }
 .set-choice {
   display: flex;

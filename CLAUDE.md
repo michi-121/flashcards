@@ -32,6 +32,7 @@ browser app (see "Web version"), separate from the desktop app.
 - `/dev/motion` (`src/screens/MotionLab.tsx`, dev builds only) — every animation on one screen, with replay buttons.
 
 ## Conventions
+- Nothing is drawn by the system: `src/styles/controls.css` (the same file in Dash, Lingo, Flashcards, Prep and QuickSpace; colours are `--ctl-*`) styles scrollbars, `<select>` (`base-select`; macOS keeps its own list) and number fields. No `scrollbar-width`/`scrollbar-color` in page CSS (it switches the bars off), no `<datalist>`, no `type="time"`. Suggestions are `components/Suggest.tsx`, and `lib/app/selectKeys.ts` keeps an open list's keys from the page (both the same in Flashcards and Prep). A button that opens a menu (`aria-haspopup`) gets no press scale: even `scale: 1` starts an animation that makes its letters soft, which looks like a nudge.
 - Card text only ever goes into SQL as a bound `?` parameter. `db.rs` refuses ATTACH/VACUUM/PRAGMA from the UI.
 - The UI never names a file path or URL for Rust to use: files go through native dialogs in Rust, links through the `open_link` allow-list.
 - User settings live in `settings.rs` (`settings.json`, tmp + rename), never in localStorage: WebView2 drops recent writes when the tray app is killed at a restart. localStorage holds only caches and bookkeeping (theme flash cache, reminder/backup dates).

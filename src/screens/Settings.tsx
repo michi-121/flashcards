@@ -133,6 +133,30 @@ function NumberField({ value, min, max, label, onChange }: { value: number; min:
   );
 }
 
+/** "HH:MM" from two lists, in steps of five minutes (and the minute it has). */
+function TimeField({ value, disabled, onChange }: { value: string; disabled: boolean; onChange: (time: string) => void }) {
+  const [hour, minute] = value.split(':');
+  const two = (n: number) => String(n).padStart(2, '0');
+  const hours = Array.from({ length: 24 }, (_, i) => two(i));
+  const minutes = [...new Set([...Array.from({ length: 12 }, (_, i) => two(i * 5)), minute])].sort();
+  const part = (label: string, now: string, all: string[], set: (v: string) => void) => (
+    <select className="rt-input set-time" aria-label={label} value={now} disabled={disabled} onChange={(e) => set(e.target.value)}>
+      {all.map((v) => (
+        <option key={v} value={v}>
+          {v}
+        </option>
+      ))}
+    </select>
+  );
+  return (
+    <div className="set-times">
+      {part('Reminder hour', hour, hours, (h) => onChange(`${h}:${minute}`))}
+      <span aria-hidden="true">:</span>
+      {part('Reminder minute', minute, minutes, (m) => onChange(`${hour}:${m}`))}
+    </div>
+  );
+}
+
 function Choice<T extends string>({ value, options, onChange, label }: { value: T; options: [T, string][]; onChange: (v: T) => void; label: string }) {
   return (
     <div className="set-choice" role="radiogroup" aria-label={label}>
@@ -464,14 +488,7 @@ export function SettingsScreen() {
           <Switch label="Remind me" on={s.reminders} onChange={(v) => patch({ reminders: v })} />
         </Row>
         <Row label="At" find="reminder time">
-          <input
-            className="rt-input set-time"
-            type="time"
-            aria-label="Reminder time"
-            value={s.reminderTime}
-            disabled={!s.reminders}
-            onChange={(e) => /^\d{2}:\d{2}$/.test(e.target.value) && patch({ reminderTime: e.target.value })}
-          />
+          <TimeField value={s.reminderTime} disabled={!s.reminders} onChange={(reminderTime) => patch({ reminderTime })} />
         </Row>
       </Section>
       )}

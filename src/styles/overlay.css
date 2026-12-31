@@ -264,7 +264,6 @@ html.overlay body {
   width: 248px;
   max-height: 340px;
   overflow-y: auto;
-  scrollbar-width: thin;
   box-sizing: border-box;
   padding: 5px;
   border: 1px solid var(--fc-line-strong);
@@ -387,7 +386,6 @@ html.overlay body {
   margin: 0;
   padding: 8px 12px 10px;
   overflow-y: auto;
-  scrollbar-width: thin;
   font-size: 13px;
 }
 .ov__embed .rt-backlink,
@@ -733,12 +731,10 @@ html.overlay body {
 .ov__embed .fc-flip__face {
   padding-top: 26px;
   overflow-y: auto;
-  scrollbar-width: thin;
 }
 .ov__embed .fc-prompt {
   max-height: 180px;
   overflow-y: auto;
-  scrollbar-width: thin;
 }
 
 /* While a correction shows: the prompt is only a reminder (two lines, then

@@ -6,6 +6,7 @@ import { IS_WEB } from '@/lib/app/platform';
 import { usePref } from '@/lib/app/prefs';
 import { errorMessage, fetchFolders, updateSet } from '@/lib/flashcards/client';
 import { LIMITS, type SetDTO } from '@/lib/flashcards/types';
+import { Suggest } from '@/components/Suggest';
 import { IconCards, IconFolder } from './FlashcardIcons';
 
 /**
@@ -72,19 +73,16 @@ export function OrganizeSet({ set }: { set: SetDTO }) {
                 saveFolder(draft.trim() || null);
               }}
             >
-              <input
+              <Suggest
                 className="rt-input"
-                list={`folders-${set.id}`}
+                options={known ?? []}
                 value={draft}
                 maxLength={LIMITS.folderNameLength}
-                onChange={(e) => setDraft(e.target.value)}
+                onValue={setDraft}
                 placeholder="Folder name, new or existing"
                 aria-label="Folder name"
                 autoFocus
               />
-              <datalist id={`folders-${set.id}`}>
-                {known?.map((name) => <option key={name} value={name} />)}
-              </datalist>
               <button type="submit" className="rt-btn rt-btn--sm rt-btn--primary" disabled={busy !== null}>
                 {busy === 'folder' ? 'saving…' : 'save'}
               </button>

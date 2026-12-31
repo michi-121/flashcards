@@ -2,6 +2,11 @@
 
 All notable changes to Flashcards (desktop). Versions match the GitHub releases.
 
+## [2.3.2] — 2026-12-31
+### Changed
+- Every dropdown opens in the app's own look, with your folders as headings, also in the overlay. So do the folder suggestions and the reminder time.
+- Scrollbars are slim and rounded, the same in all windows and in the app's colours.
+
 ## [2.3.1] — 2026-12-31
 ### Changed
 - The cards to review say what they are, and "Turn off" beside "Not today" hides them for good. Settings → Study brings them back.
